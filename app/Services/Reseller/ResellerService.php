@@ -2,10 +2,10 @@
 
 namespace App\Services\Reseller;
 
-use Feeder\Core\Models\User;
 use Feeder\Core\Enums\PortalCode;
-use Feeder\Core\Enums\UserType;
 use Feeder\Core\Enums\UserStatus;
+use Feeder\Core\Enums\UserType;
+use Feeder\Core\Models\User;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 
 class ResellerService
@@ -73,11 +73,14 @@ class ResellerService
             'company.homeCountry',
             'company.allowedMarkets',
             'company.operationMarket.country',
-            'referralCode',
+            'referralCode' => function ($query): void {
+                $query->withTrashed();
+            },
             'referralCode.activatedByUser.profile',
             'referralCode.lastChangedByUser.profile',
             'parentReseller.parent.profile',
             'parentReseller.parent.company',
+            'introducerBonusTargetExceptionUpdatedBy',
         ]);
     }
 }

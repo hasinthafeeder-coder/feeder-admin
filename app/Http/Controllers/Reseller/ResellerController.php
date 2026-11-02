@@ -9,6 +9,7 @@ use Feeder\Core\Services\MarketService;
 use Feeder\Core\Services\Referral\ReferralService;
 use Feeder\Core\Services\ResellerServiceChargeService;
 use Feeder\Core\Services\ResellerSupplierAssignmentService;
+use Feeder\Core\Services\Settlement\ResellerNonDeliveryFineSettingsService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\View\View;
 
@@ -20,6 +21,7 @@ class ResellerController extends Controller
         protected ResellerSupplierAssignmentService $assignmentService,
         protected MarketService $marketService,
         protected ResellerServiceChargeService $serviceChargeService,
+        protected ResellerNonDeliveryFineSettingsService $nonDeliveryFineSettings,
     ) {}
 
     public function index(): View
@@ -38,6 +40,7 @@ class ResellerController extends Controller
 
     public function show(User $user): View
     {
+        $this->referralService->ensureEligibleResellerHasReferralCode($user);
         $reseller = $this->resellerService->getProfile($user);
 
         return view('pages.reseller.profile', [
@@ -47,6 +50,7 @@ class ResellerController extends Controller
             'activeCountries' => $this->marketService->listActiveCountries(),
             'activeMarkets' => $this->marketService->listActiveMarkets(),
             'resellerServiceCharges' => $this->serviceChargeService->buildResellerProfileContext($reseller),
+            'resellerBaseNonDeliveryFines' => $this->nonDeliveryFineSettings->buildResellerProfileContext($reseller),
         ]);
     }
 

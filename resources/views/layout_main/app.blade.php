@@ -101,6 +101,13 @@
         </div>
 
         <aside id="layout-menu" class="layout-menu menu-vertical menu active" data-simplebar>
+            @php
+                $menu = $menu ?? (
+                    auth()->check()
+                        ? app(\Feeder\Core\Authorization\Services\MenuService::class)->getForUser(auth()->user())
+                        : new \Feeder\Core\Authorization\Menu\Menu()
+                );
+            @endphp
             <ul class="menu-inner">
                 @foreach ($menu->getSections() as $section)
                     <li class="menu-title small text-uppercase">
@@ -117,6 +124,15 @@
                                     if ($child->getRoute() && Route::has($child->getRoute()) && request()->routeIs($child->getRoute())) {
                                         $isOpen = true;
                                     }
+                                }
+
+                                if (
+                                    ! $isOpen
+                                    && $item->getRoute()
+                                    && Route::has($item->getRoute())
+                                    && request()->routeIs($item->getRoute())
+                                ) {
+                                    $isOpen = true;
                                 }
                             } elseif ($item->getRoute() && Route::has($item->getRoute())) {
                                 $isActive = request()->routeIs($item->getRoute());

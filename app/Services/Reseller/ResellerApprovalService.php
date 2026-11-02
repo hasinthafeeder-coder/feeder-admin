@@ -9,6 +9,7 @@ use Feeder\Core\Models\Company;
 use Feeder\Core\Models\User;
 use Feeder\Core\Services\MarketService;
 use Feeder\Core\Services\PortalOwnerRoleService;
+use Feeder\Core\Services\Referral\ReferralService;
 use Feeder\Core\Services\ResellerMarketAccessService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -19,6 +20,7 @@ class ResellerApprovalService
         private readonly MarketService $marketService,
         private readonly ResellerMarketAccessService $marketAccessService,
         private readonly PortalOwnerRoleService $portalOwnerRoleService,
+        private readonly ReferralService $referralService,
     ) {}
 
     public function approve(User $user, ?string $homeCountryUuid = null, array $allowedMarketUuids = [], ?User $approvedBy = null): bool
@@ -65,6 +67,7 @@ class ResellerApprovalService
 
             $user->update(['status' => UserStatus::ACTIVE->value]);
             $company->update(['status' => CompanyStatus::ACTIVE->value]);
+            $this->referralService->ensureEligibleResellerHasReferralCode($user->fresh());
 
             return true;
         });
@@ -119,6 +122,10 @@ class ResellerApprovalService
 
             if ($user->company) {
                 $user->company->update(['status' => $companyStatus->value]);
+            }
+
+            if ($userStatus === UserStatus::ACTIVE) {
+                $this->referralService->ensureEligibleResellerHasReferralCode($user->fresh());
             }
 
             return true;

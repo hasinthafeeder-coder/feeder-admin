@@ -703,6 +703,11 @@
                     ? (variantSelling || variant?.suggested_price || '')
                     : (variant?.suggested_price ?? '');
                 const variantCommission = variant?.company_commission ?? defaultCompanyCommission;
+                const commissionIsCustom = variant?.company_commission != null
+                    && Number(variant.company_commission).toFixed(2) !== Number(defaultCompanyCommission).toFixed(2);
+                const commissionSourceLabel = commissionIsCustom
+                    ? 'Custom override (per unit)'
+                    : 'Using market default (per unit)';
                 row.innerHTML = `
                     <div class="variant-header d-flex justify-content-between align-items-center">
                         <div><h5 class="mb-0">Variant ${variantCount}</h5></div>
@@ -747,11 +752,15 @@
                                 </div>
                             </div>
                             <div class="col-lg-6">
-                                <label class="label fs-14 mb-2">Company Commission</label>
+                                <label class="label fs-14 mb-2">Company Commission (per unit)</label>
                                 <div class="input-group">
                                     <span class="input-group-text">${currencyIsoCode}</span>
                                     <input type="number" min="0" step="0.01" class="form-control" name="variants[${variantIndex}][company_commission]" value="${variantCommission}" placeholder="${defaultCompanyCommission}" required>
                                 </div>
+                                <small class="text-muted d-block mt-1">
+                                    Market default: ${defaultCompanyCommission}. ${commissionSourceLabel}.
+                                    Settlement uses unit × quantity from the order-time snapshot.
+                                </small>
                             </div>
                         </div>
                     </div>

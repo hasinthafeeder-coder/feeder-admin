@@ -7,7 +7,13 @@ use Feeder\Core\Models\Country;
 use Feeder\Core\Models\Currency;
 use Feeder\Core\Models\Market;
 use Feeder\Core\Models\ResellerMarketAccess;
+use Feeder\Core\Services\IntroducerBonusService;
 use Feeder\Core\Services\MarketDefaultCompanyCommissionService;
+use Feeder\Core\Services\Order\AfterHoursDeterminationService;
+use Feeder\Core\Services\ResellerServiceChargeService;
+use Feeder\Core\Services\Settlement\ResellerNonDeliveryFineSettingsService;
+use Feeder\Core\Services\Settlement\ResellerSettlementTransferFeeSettingsService;
+use Feeder\Core\Services\Settlement\SupplierSettlementTransferFeeSettingsService;
 use Feeder\Core\Services\UuidService;
 use Illuminate\Support\Str;
 
@@ -89,14 +95,14 @@ trait SetsUpMarketData
 
     protected function seedMarketFinancialDefaults(): void
     {
-        if (! class_exists(\Feeder\Core\Services\ResellerServiceChargeService::class)) {
+        if (! class_exists(ResellerServiceChargeService::class)) {
             return;
         }
 
-        $serviceChargeService = app(\Feeder\Core\Services\ResellerServiceChargeService::class);
-        $introducerBonusService = app(\Feeder\Core\Services\IntroducerBonusService::class);
+        $serviceChargeService = app(ResellerServiceChargeService::class);
+        $introducerBonusService = app(IntroducerBonusService::class);
 
-        foreach (\Feeder\Core\Services\ResellerServiceChargeService::MARKET_DEFAULTS as $marketCode => $amount) {
+        foreach (ResellerServiceChargeService::MARKET_DEFAULTS as $marketCode => $amount) {
             $market = Market::query()->where('code', $marketCode)->first();
 
             if ($market === null || $serviceChargeService->hasDefaultCharge($market)) {
@@ -106,7 +112,7 @@ trait SetsUpMarketData
             $serviceChargeService->setDefaultCharge($market, $amount);
         }
 
-        foreach (\Feeder\Core\Services\IntroducerBonusService::MARKET_DEFAULTS as $marketCode => $amount) {
+        foreach (IntroducerBonusService::MARKET_DEFAULTS as $marketCode => $amount) {
             $market = Market::query()->where('code', $marketCode)->first();
 
             if ($market === null || $introducerBonusService->hasIntroducerBonus($market)) {
@@ -116,10 +122,10 @@ trait SetsUpMarketData
             $introducerBonusService->setIntroducerBonus($market, $amount);
         }
 
-        if (class_exists(\Feeder\Core\Services\Order\AfterHoursDeterminationService::class)) {
-            $afterHoursService = app(\Feeder\Core\Services\Order\AfterHoursDeterminationService::class);
+        if (class_exists(AfterHoursDeterminationService::class)) {
+            $afterHoursService = app(AfterHoursDeterminationService::class);
 
-            foreach (\Feeder\Core\Services\Order\AfterHoursDeterminationService::MARKET_DEFAULTS as $marketCode => $amount) {
+            foreach (AfterHoursDeterminationService::MARKET_DEFAULTS as $marketCode => $amount) {
                 $market = Market::query()->where('code', $marketCode)->first();
 
                 if ($market === null || $afterHoursService->hasPenaltyAmount($market)) {
@@ -129,15 +135,30 @@ trait SetsUpMarketData
                 $afterHoursService->setPenaltyAmount($market, $amount);
             }
         }
+
+        if (class_exists(ResellerNonDeliveryFineSettingsService::class)) {
+            app(ResellerNonDeliveryFineSettingsService::class)
+                ->seedApprovedDefaults();
+        }
+
+        if (class_exists(ResellerSettlementTransferFeeSettingsService::class)) {
+            app(ResellerSettlementTransferFeeSettingsService::class)
+                ->seedApprovedDefaults();
+        }
+
+        if (class_exists(SupplierSettlementTransferFeeSettingsService::class)) {
+            app(SupplierSettlementTransferFeeSettingsService::class)
+                ->seedApprovedDefaults();
+        }
     }
 
     protected function seedMarketDefaultCommissions(): void
     {
-        if (! class_exists(\Feeder\Core\Services\MarketDefaultCompanyCommissionService::class)) {
+        if (! class_exists(MarketDefaultCompanyCommissionService::class)) {
             return;
         }
 
-        $service = app(\Feeder\Core\Services\MarketDefaultCompanyCommissionService::class);
+        $service = app(MarketDefaultCompanyCommissionService::class);
 
         foreach (MarketDefaultCompanyCommissionService::MARKET_DEFAULTS as $marketCode => $amount) {
             $market = Market::query()->where('code', $marketCode)->first();

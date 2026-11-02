@@ -13,6 +13,7 @@ use Feeder\Core\Models\Market;
 use Feeder\Core\Models\Product;
 use Feeder\Core\Models\ProductCategory;
 use Feeder\Core\Services\MarketDefaultCompanyCommissionService;
+use Feeder\Core\Services\ProductApprovalService;
 use Feeder\Core\Services\ProductMarketLanguageService;
 use Feeder\Core\Services\ProductService;
 use Illuminate\Http\RedirectResponse;
@@ -91,6 +92,11 @@ class ProductController extends Controller
         $adminId = (int) Auth::id();
         $action = (string) $request->input('save_action', 'save');
         $status = $this->productService->resolveStatus($action, $product->status, false);
+        $markApproved = in_array($action, ['publish', 'activate'], true);
+
+        if ($markApproved) {
+            $this->assertCanApproveProducts($request->user());
+        }
 
         $this->productService->updateProduct(
             $product,
@@ -107,6 +113,8 @@ class ProductController extends Controller
             $this->extractVariants($request, $adminId),
             $this->uploadImages($request),
             $request->hasFile('guideline') ? $this->uploadGuideline($request) : null,
+            lockAdminFinancialFields: false,
+            markApproved: $markApproved,
         );
 
         $message = match ($action) {
@@ -141,11 +149,22 @@ class ProductController extends Controller
 
     public function activate(Product $product): RedirectResponse
     {
-        $this->productService->activateProduct($product, (int) Auth::id());
+        $this->assertCanApproveProducts(request()->user());
+
+        $this->productService->activateProduct($product, (int) Auth::id(), markApproved: true);
 
         return redirect()
             ->route('products.show', $product)
             ->with('success', 'Product activated successfully.');
+    }
+
+    private function assertCanApproveProducts(mixed $actor): void
+    {
+        if (! is_object($actor)
+            || ! method_exists($actor, 'hasPermission')
+            || ! $actor->hasPermission(ProductApprovalService::PERMISSION_APPROVE)) {
+            abort(403);
+        }
     }
 
     private function formViewData(Product $product): array

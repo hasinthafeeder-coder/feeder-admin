@@ -1,24 +1,38 @@
 <?php
 
 use App\Http\Controllers\Company\CompanyBankAccountController;
+use App\Http\Controllers\Expense\CompanyExpenseController;
 use App\Http\Controllers\FileProxyController;
+use App\Http\Controllers\Finance\FinancialOverviewController;
+use App\Http\Controllers\Order\OrderController;
 use App\Http\Controllers\Order\OrderPaymentReviewController;
+use App\Http\Controllers\Payment\CourierPaymentUpdateController;
+use App\Http\Controllers\Product\ProductApprovalController;
 use App\Http\Controllers\Product\ProductCategoryController;
 use App\Http\Controllers\Product\ProductController;
-use App\Http\Controllers\Testing\SupplierBarcodeTestSheetController;
-use App\Http\Controllers\Stock\StockController;
 use App\Http\Controllers\Reseller\ResellerApprovalController;
 use App\Http\Controllers\Reseller\ResellerBulkMarketController;
 use App\Http\Controllers\Reseller\ResellerController;
 use App\Http\Controllers\Reseller\ResellerFinancialController;
+use App\Http\Controllers\Reseller\ResellerIntroducerBonusExceptionController;
 use App\Http\Controllers\Reseller\ResellerMarketAccessController;
 use App\Http\Controllers\Reseller\ResellerSupplierAssignmentController;
 use App\Http\Controllers\Settings\FinancialSettingsController;
+use App\Http\Controllers\Settlement\IntroducerBonusMonthlyGenerationController;
+use App\Http\Controllers\Settlement\IntroducerBonusSettlementController;
+use App\Http\Controllers\Settlement\ResellerDailySettlementGenerationController;
+use App\Http\Controllers\Settlement\ResellerMinusReportController;
+use App\Http\Controllers\Settlement\ResellerPlusReportController;
+use App\Http\Controllers\Settlement\ResellerSettlementController;
+use App\Http\Controllers\Settlement\SupplierDailySettlementGenerationController;
+use App\Http\Controllers\Settlement\SupplierSettlementController;
+use App\Http\Controllers\Stock\StockController;
 use App\Http\Controllers\Supplier\SupplierApprovalController;
 use App\Http\Controllers\Supplier\SupplierController;
 use App\Http\Controllers\Supplier\SupplierCourierAccountController;
 use App\Http\Controllers\Supplier\SupplierTypeController;
 use App\Http\Controllers\Team\TeamTreeController;
+use App\Http\Controllers\Testing\SupplierBarcodeTestSheetController;
 use Illuminate\Support\Facades\Route;
 
 require __DIR__.'/auth.php';
@@ -79,9 +93,17 @@ Route::middleware('auth')->group(function () {
                 ->middleware('permission:referrals.deactivate')
                 ->name('referral.deactivate');
 
+            Route::post('/{user}/introducer-bonus-exception', [ResellerIntroducerBonusExceptionController::class, 'update'])
+                ->middleware('permission:resellers.introducer_bonus_exception.update')
+                ->name('introducer-bonus-exception.update');
+
             Route::post('/{user}/financial/service-charge', [ResellerFinancialController::class, 'updateServiceCharge'])
                 ->middleware('permission:resellers.financial.update')
                 ->name('financial.service-charge.update');
+
+            Route::post('/{user}/financial/base-non-delivery-fine', [ResellerFinancialController::class, 'updateBaseNonDeliveryFine'])
+                ->middleware('permission:resellers.financial.update')
+                ->name('financial.base-non-delivery-fine.update');
 
             Route::put('/{user}/markets', [ResellerMarketAccessController::class, 'update'])
                 ->middleware('permission:resellers.markets.update')
@@ -90,6 +112,10 @@ Route::middleware('auth')->group(function () {
             Route::delete('/{user}/financial/service-charge', [ResellerFinancialController::class, 'clearServiceCharge'])
                 ->middleware('permission:resellers.financial.update')
                 ->name('financial.service-charge.clear');
+
+            Route::delete('/{user}/financial/base-non-delivery-fine', [ResellerFinancialController::class, 'clearBaseNonDeliveryFine'])
+                ->middleware('permission:resellers.financial.update')
+                ->name('financial.base-non-delivery-fine.clear');
 
             Route::post('/{user}/suppliers', [ResellerSupplierAssignmentController::class, 'store'])
                 ->middleware('permission:resellers.suppliers.assign')
@@ -111,6 +137,34 @@ Route::middleware('auth')->group(function () {
                 ->middleware('permission:settings.financial.update')
                 ->name('financial.update');
         });
+
+    Route::prefix('expenses')
+        ->name('expenses.')
+        ->group(function () {
+            Route::get('/', [CompanyExpenseController::class, 'index'])
+                ->middleware('permission:expenses.view')
+                ->name('index');
+
+            Route::get('/create', [CompanyExpenseController::class, 'create'])
+                ->middleware('permission:expenses.create')
+                ->name('create');
+
+            Route::post('/', [CompanyExpenseController::class, 'store'])
+                ->middleware('permission:expenses.create')
+                ->name('store');
+
+            Route::get('/{expense}', [CompanyExpenseController::class, 'show'])
+                ->middleware('permission:expenses.view')
+                ->name('show');
+
+            Route::post('/{expense}/void', [CompanyExpenseController::class, 'voidExpense'])
+                ->middleware('permission:expenses.void')
+                ->name('void');
+        });
+
+    Route::get('/finance/overview', [FinancialOverviewController::class, 'index'])
+        ->middleware('permission:finance.overview.view')
+        ->name('finance.overview');
 
     // Supplier Management Routes
     Route::prefix('suppliers')
@@ -217,6 +271,10 @@ Route::middleware('auth')->group(function () {
                 ->name('bank-accounts.destroy');
         });
 
+    Route::get('/orders', [OrderController::class, 'index'])
+        ->middleware('permission:orders.view')
+        ->name('orders.index');
+
     Route::prefix('orders/payment-reviews')
         ->name('orders.payment-reviews.')
         ->group(function () {
@@ -236,6 +294,246 @@ Route::middleware('auth')->group(function () {
                 ->middleware('permission:orders.payment.reject')
                 ->name('reject');
         });
+
+    /*
+    | Phase 2B — Courier Payment Update (upload + read-only preview) + Settlement UI shells.
+    */
+    Route::get('/payments/courier-update', [CourierPaymentUpdateController::class, 'index'])
+        ->middleware('permission:orders.view')
+        ->name('payments.courier.update');
+
+    Route::get('/payments/courier-update/template', [CourierPaymentUpdateController::class, 'template'])
+        ->middleware('permission:orders.view')
+        ->name('payments.courier.template');
+
+    Route::post('/payments/courier-update/file-summary', [CourierPaymentUpdateController::class, 'fileSummary'])
+        ->middleware('permission:orders.view')
+        ->name('payments.courier.file-summary');
+
+    Route::post('/payments/courier-update/preview', [CourierPaymentUpdateController::class, 'preview'])
+        ->middleware('permission:orders.view')
+        ->name('payments.courier.preview');
+
+    Route::get('/payments/courier-update/imports/{import}', [CourierPaymentUpdateController::class, 'show'])
+        ->middleware('permission:orders.view')
+        ->name('payments.courier.imports.show');
+
+    Route::get('/payments/courier-update/imports/{import}/summary', [CourierPaymentUpdateController::class, 'summary'])
+        ->middleware('permission:orders.view')
+        ->name('payments.courier.imports.summary');
+
+    Route::get('/payments/courier-update/imports/{import}/original', [CourierPaymentUpdateController::class, 'downloadOriginal'])
+        ->middleware('permission:orders.view')
+        ->name('payments.courier.imports.original');
+
+    Route::post('/payments/courier-update/imports/{import}/confirm', [CourierPaymentUpdateController::class, 'confirm'])
+        ->middleware('permission:orders.bulk-delivery-update')
+        ->name('payments.courier.imports.confirm');
+
+    Route::post('/payments/courier-update/imports/{import}/rows/{rowNumber}/apply', [CourierPaymentUpdateController::class, 'apply'])
+        ->middleware('permission:orders.bulk-delivery-update')
+        ->whereNumber('rowNumber')
+        ->name('payments.courier.imports.apply');
+
+    Route::prefix('settlements/suppliers')
+        ->middleware('permission:settlements.suppliers.view')
+        ->group(function () {
+            // Canonical hub + backwards-compatible route name.
+            Route::get('/', [SupplierSettlementController::class, 'batches'])
+                ->name('settlements.suppliers');
+
+            Route::get('/batches', [SupplierSettlementController::class, 'batches'])
+                ->name('settlements.suppliers.batches');
+
+            Route::get('/daily-generation', [SupplierDailySettlementGenerationController::class, 'show'])
+                ->middleware('permission:settlements.suppliers.generate')
+                ->name('settlements.suppliers.daily-generation');
+
+            Route::post('/daily-generation', [SupplierDailySettlementGenerationController::class, 'store'])
+                ->middleware('permission:settlements.suppliers.generate')
+                ->name('settlements.suppliers.daily-generation.run');
+
+            // Former mock preview deep link — keep name for backwards compatibility.
+            Route::get('/batches/preview', static fn () => redirect()->route('settlements.suppliers.batches'))
+                ->name('settlements.suppliers.batches.preview');
+
+            Route::post('/batches/preview', [SupplierSettlementController::class, 'previewGeneration'])
+                ->middleware('permission:settlements.suppliers.generate')
+                ->name('settlements.suppliers.batches.preview.run');
+
+            Route::post('/batches/generate', [SupplierSettlementController::class, 'generate'])
+                ->middleware('permission:settlements.suppliers.generate')
+                ->name('settlements.suppliers.batches.generate');
+
+            Route::post('/batches/generate-eligible', [SupplierSettlementController::class, 'generateEligible'])
+                ->middleware('permission:settlements.suppliers.generate')
+                ->name('settlements.suppliers.batches.generate-eligible');
+
+            Route::get('/batches/{batch}/print', [SupplierSettlementController::class, 'printBatch'])
+                ->name('settlements.suppliers.batches.print');
+
+            Route::get('/batches/{batch}/suppliers/{company}', [SupplierSettlementController::class, 'showBatchSupplier'])
+                ->name('settlements.suppliers.batches.suppliers.show');
+
+            Route::get('/batches/{batch}/suppliers/{company}/invoices/{invoice}/print', [SupplierSettlementController::class, 'printSupplierInvoice'])
+                ->name('settlements.suppliers.batches.suppliers.invoices.print');
+
+            Route::get('/batches/{batch}/suppliers/{company}/invoices/{invoice}/pdf', [SupplierSettlementController::class, 'downloadSupplierInvoicePdf'])
+                ->name('settlements.suppliers.batches.suppliers.invoices.pdf');
+
+            Route::post('/batches/{batch}/suppliers/{company}/invoices/{invoice}/payments', [SupplierSettlementController::class, 'recordPayment'])
+                ->middleware('permission:settlements.suppliers.payments.record')
+                ->name('settlements.suppliers.batches.suppliers.invoices.payments.record');
+
+            Route::post('/batches/{batch}/settle', [SupplierSettlementController::class, 'settleBatch'])
+                ->middleware('permission:settlements.suppliers.payments.record')
+                ->name('settlements.suppliers.batches.settle');
+
+            Route::get('/batches/{batch}/exports/{export}/download', [SupplierSettlementController::class, 'downloadBatchExport'])
+                ->name('settlements.suppliers.batches.exports.download');
+
+            Route::post('/batches/{batch}/lock', [SupplierSettlementController::class, 'lockBatch'])
+                ->middleware('permission:settlements.suppliers.lock')
+                ->name('settlements.suppliers.batches.lock');
+
+            Route::post('/batches/{batch}/bank-exports/prepare', [SupplierSettlementController::class, 'prepareBankExport'])
+                ->middleware('permission:settlements.suppliers.bank_exports.prepare')
+                ->name('settlements.suppliers.batches.bank-exports.prepare');
+
+            Route::get('/batches/{batch}', [SupplierSettlementController::class, 'showBatch'])
+                ->name('settlements.suppliers.batches.show');
+
+            // Kept for backwards-compatible deep links; removed from primary navigation.
+            Route::get('/bank-accounts', [SupplierSettlementController::class, 'bankAccounts'])
+                ->name('settlements.suppliers.bank-accounts');
+
+            Route::get('/bank-exports', [SupplierSettlementController::class, 'bankExports'])
+                ->name('settlements.suppliers.bank-exports');
+
+            Route::get('/bank-exports/{export}', [SupplierSettlementController::class, 'showBankExport'])
+                ->name('settlements.suppliers.bank-exports.show');
+
+            Route::get('/payments', [SupplierSettlementController::class, 'payments'])
+                ->name('settlements.suppliers.payments');
+
+            Route::get('/payments/{payment}', [SupplierSettlementController::class, 'showPayment'])
+                ->name('settlements.suppliers.payments.show');
+        });
+
+    Route::middleware('permission:settlements.resellers.view')
+        ->prefix('settlements/resellers')
+        ->group(function () {
+            Route::get('/', [ResellerSettlementController::class, 'batches'])
+                ->name('settlements.resellers');
+
+            Route::get('/batches', [ResellerSettlementController::class, 'batches'])
+                ->name('settlements.resellers.batches');
+
+            Route::get('/daily-generation', [ResellerDailySettlementGenerationController::class, 'show'])
+                ->middleware('permission:settlements.resellers.generate')
+                ->name('settlements.resellers.daily-generation');
+
+            Route::post('/daily-generation', [ResellerDailySettlementGenerationController::class, 'store'])
+                ->middleware('permission:settlements.resellers.generate')
+                ->name('settlements.resellers.daily-generation.run');
+
+            Route::post('/batches/preview', [ResellerSettlementController::class, 'previewGeneration'])
+                ->middleware('permission:settlements.resellers.generate')
+                ->name('settlements.resellers.batches.preview.run');
+
+            Route::post('/batches/generate', [ResellerSettlementController::class, 'generate'])
+                ->middleware('permission:settlements.resellers.generate')
+                ->name('settlements.resellers.batches.generate');
+
+            Route::post('/batches/generate-plus', [ResellerSettlementController::class, 'generatePlus'])
+                ->middleware('permission:settlements.resellers.generate')
+                ->name('settlements.resellers.batches.generate-plus');
+
+            Route::post('/batches/generate-minus', [ResellerSettlementController::class, 'generateMinus'])
+                ->middleware('permission:settlements.resellers.generate')
+                ->name('settlements.resellers.batches.generate-minus');
+
+            Route::get('/batches/{batch}', [ResellerSettlementController::class, 'showBatch'])
+                ->name('settlements.resellers.batches.show');
+
+            Route::get('/batches/{batch}/print', [ResellerSettlementController::class, 'printBatch'])
+                ->name('settlements.resellers.batches.print');
+
+            Route::post('/batches/{batch}/lock', [ResellerSettlementController::class, 'lockBatch'])
+                ->middleware('permission:settlements.resellers.lock')
+                ->name('settlements.resellers.batches.lock');
+
+            Route::post('/batches/{batch}/settle', [ResellerSettlementController::class, 'settleBatch'])
+                ->middleware('permission:settlements.resellers.payments.record')
+                ->name('settlements.resellers.batches.settle');
+
+            Route::get('/batches/{batch}/invoices/{invoice}', [ResellerSettlementController::class, 'showInvoice'])
+                ->name('settlements.resellers.batches.invoices.show');
+
+            Route::get('/batches/{batch}/invoices/{invoice}/print', [ResellerSettlementController::class, 'printInvoice'])
+                ->name('settlements.resellers.batches.invoices.print');
+
+            Route::get('/batches/{batch}/invoices/{invoice}/pdf', [ResellerSettlementController::class, 'downloadInvoicePdf'])
+                ->name('settlements.resellers.batches.invoices.pdf');
+
+            Route::post('/batches/{batch}/invoices/{invoice}/payments', [ResellerSettlementController::class, 'recordPayment'])
+                ->middleware('permission:settlements.resellers.payments.record')
+                ->name('settlements.resellers.batches.invoices.payments.record');
+
+            Route::get('/payments', [ResellerSettlementController::class, 'payments'])
+                ->name('settlements.resellers.payments');
+
+            Route::get('/payments/{payment}', [ResellerSettlementController::class, 'showPayment'])
+                ->name('settlements.resellers.payments.show');
+        });
+
+    Route::middleware('permission:settlements.introducer_bonus.view')
+        ->prefix('settlements/introducer-bonus')
+        ->group(function () {
+            Route::get('/', [IntroducerBonusSettlementController::class, 'index'])
+                ->name('settlements.introducer-bonus');
+
+            Route::get('/batches', [IntroducerBonusSettlementController::class, 'index'])
+                ->name('settlements.introducer-bonus.batches');
+
+            Route::get('/resellers/{resellerUuid}', [IntroducerBonusSettlementController::class, 'showReseller'])
+                ->name('settlements.introducer-bonus.resellers.show');
+
+            Route::get('/monthly-generation', [IntroducerBonusMonthlyGenerationController::class, 'show'])
+                ->middleware('permission:settlements.introducer_bonus.generate')
+                ->name('settlements.introducer-bonus.monthly-generation');
+
+            Route::post('/monthly-generation', [IntroducerBonusMonthlyGenerationController::class, 'store'])
+                ->middleware('permission:settlements.introducer_bonus.generate')
+                ->name('settlements.introducer-bonus.monthly-generation.run');
+
+            Route::match(['GET', 'POST'], '/batches/preview', [IntroducerBonusSettlementController::class, 'preview'])
+                ->middleware('permission:settlements.introducer_bonus.generate')
+                ->name('settlements.introducer-bonus.batches.preview');
+
+            Route::post('/batches/generate', [IntroducerBonusSettlementController::class, 'generate'])
+                ->middleware('permission:settlements.introducer_bonus.generate')
+                ->name('settlements.introducer-bonus.batches.generate');
+
+            Route::get('/batches/{batch}', [IntroducerBonusSettlementController::class, 'show'])
+                ->name('settlements.introducer-bonus.batches.show');
+
+            Route::post('/batches/{batch}/rebuild', [IntroducerBonusSettlementController::class, 'rebuild'])
+                ->middleware('permission:settlements.introducer_bonus.generate')
+                ->name('settlements.introducer-bonus.batches.rebuild');
+
+            Route::post('/batches/{batch}/payment', [IntroducerBonusSettlementController::class, 'recordPayment'])
+                ->middleware('permission:settlements.introducer_bonus.payments.record')
+                ->name('settlements.introducer-bonus.batches.payment');
+        });
+
+    Route::get('/settlements/resellers/plus-report', [ResellerPlusReportController::class, 'index'])
+        ->middleware('permission:settlements.resellers.view')
+        ->name('settlements.resellers.plus-report');
+
+    Route::get('/settlements/resellers/minus-report', [ResellerMinusReportController::class, 'index'])
+        ->middleware('permission:settlements.resellers.payments.view')
+        ->name('settlements.resellers.minus-report');
 
     Route::prefix('product-categories')
         ->name('product-categories.')
@@ -287,6 +585,26 @@ Route::middleware('auth')->group(function () {
             Route::get('/barcode-test-sheet/barcodes', [SupplierBarcodeTestSheetController::class, 'barcodes'])
                 ->middleware('permission:products.view')
                 ->name('barcode-test-sheet.barcodes');
+
+            Route::prefix('approvals')
+                ->name('approvals.')
+                ->group(function () {
+                    Route::get('/', [ProductApprovalController::class, 'index'])
+                        ->middleware('permission:products.review')
+                        ->name('index');
+
+                    Route::get('/{product}', [ProductApprovalController::class, 'show'])
+                        ->middleware('permission:products.review')
+                        ->name('show');
+
+                    Route::post('/{product}/approve', [ProductApprovalController::class, 'approve'])
+                        ->middleware('permission:products.approve')
+                        ->name('approve');
+
+                    Route::post('/{product}/reject', [ProductApprovalController::class, 'reject'])
+                        ->middleware('permission:products.reject')
+                        ->name('reject');
+                });
 
             Route::get('/{product}', [ProductController::class, 'show'])
                 ->middleware('permission:products.view')

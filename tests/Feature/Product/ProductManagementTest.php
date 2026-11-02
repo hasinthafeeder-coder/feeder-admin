@@ -259,7 +259,7 @@ class ProductManagementTest extends TestCase
 
     public function test_admin_can_deactivate_and_reactivate_a_product(): void
     {
-        $this->allowPermissions(['products.view', 'products.update']);
+        $this->allowPermissions(['products.view', 'products.update', 'products.approve']);
 
         $admin = $this->makeAdmin();
         $category = $this->makeCategory();

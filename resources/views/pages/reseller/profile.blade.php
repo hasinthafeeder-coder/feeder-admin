@@ -212,23 +212,28 @@
 
                 @php
                     $referralCode = $reseller->referralCode;
-                    $referralLink = $referralCode ? url('/auth/register?ref=' . urlencode($referralCode->code)) : null;
+                    $referralCodeAvailable = $referralCode && ! $referralCode->trashed();
+                    $referralLink = $referralCodeAvailable
+                        ? url('/auth/register?ref=' . urlencode($referralCode->code))
+                        : null;
                     $referralStatusClass =
-                        $referralCode && $referralCode->is_active
+                        $referralCodeAvailable && $referralCode->is_active
                             ? 'text-success bg-success'
                             : 'text-warning bg-warning';
-                    $referralStatusText = $referralCode
-                        ? ($referralCode->is_active
-                            ? 'Active'
-                            : 'Inactive')
-                        : 'Not Created';
+                    $referralStatusText = ! $referralCode
+                        ? 'Not Created'
+                        : ($referralCode->trashed()
+                            ? 'Unavailable'
+                            : ($referralCode->is_active
+                                ? 'Active'
+                                : 'Inactive'));
                 @endphp
 
                 <div class="card bg-white border border-white rounded-10 p-20 mb-4">
                     <div class="d-flex justify-content-between align-items-center mb-20">
                         <h3 class="mb-20">Referral</h3>
 
-                        @if ($referralCode)
+                        @if ($referralCodeAvailable)
                             @if ($referralCode->is_active)
                                 @can('referrals.deactivate')
                                     <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal"
@@ -267,6 +272,45 @@
                             {{ $referralStatusText }}
                         </span>
                     </div>
+
+                    <hr class="my-3">
+                    <h4 class="fs-16 mb-2">Monthly introducer bonus target</h4>
+                    <p class="text-muted fs-14 mb-2">
+                        Eligibility needs 1,000 of this reseller's own courier-confirmed delivered orders in the market month.
+                        The exception bypasses only that target. Direct team orders still use the market bonus rate.
+                    </p>
+
+                    @can('resellers.introducer_bonus_exception.update')
+                        <form id="introducerBonusTargetExceptionForm" method="POST"
+                            action="{{ route('resellers.introducer-bonus-exception.update', $reseller) }}">
+                            @csrf
+                            <input type="hidden" name="introducer_bonus_target_exception" value="0">
+                            <div class="form-check mb-2">
+                                <input class="form-check-input" type="checkbox" value="1"
+                                    name="introducer_bonus_target_exception" id="introducerBonusTargetException"
+                                    @checked((string) old('introducer_bonus_target_exception', $reseller->introducer_bonus_target_exception ? '1' : '0') === '1')>
+                                <label class="form-check-label" for="introducerBonusTargetException">
+                                    Bypass the 1,000 own-order target
+                                </label>
+                            </div>
+                            <button type="submit" class="btn btn-primary text-white btn-sm">Save exception</button>
+                        </form>
+                    @else
+                        <div class="d-flex justify-content-between align-items-center">
+                            <span class="text-muted">1,000 own-order target</span>
+                            <span>{{ $reseller->introducer_bonus_target_exception ? 'Bypassed' : 'Required' }}</span>
+                        </div>
+                    @endcan
+
+                    @if ($reseller->introducer_bonus_target_exception_updated_at)
+                        <p class="text-muted fs-14 mt-2 mb-0">
+                            Last changed
+                            {{ $reseller->introducer_bonus_target_exception_updated_at->format('Y-m-d H:i') }}
+                            @if ($reseller->introducerBonusTargetExceptionUpdatedBy)
+                                by {{ $reseller->introducerBonusTargetExceptionUpdatedBy->email }}
+                            @endif
+                        </p>
+                    @endif
                 </div>
 
                 <div class="card bg-white border border-white rounded-10 p-20 mb-4">
@@ -642,6 +686,88 @@
                     @endif
                 </div>
 
+                <div class="card bg-white border border-white rounded-10 p-20 mb-4">
+                    <div class="d-flex justify-content-between align-items-center mb-20">
+                        <h3 class="mb-0">Base Non-Delivery Fine Override</h3>
+                    </div>
+
+                    <p class="text-muted fs-14 mb-3">
+                        Overrides only the BASE non-delivery fine for ordinary returned / non-delivered orders.
+                        After-hours, processing-override, and combined totals always use the global Financial Settings amounts.
+                    </p>
+
+                    @if (($resellerBaseNonDeliveryFines ?? collect())->isEmpty())
+                        <p class="text-muted mb-0">No accessible markets are assigned to this reseller.</p>
+                    @else
+                        <div class="d-flex flex-column gap-3">
+                            @foreach ($resellerBaseNonDeliveryFines as $fineContext)
+                                @php
+                                    $market = $fineContext['market'];
+                                    $currencyIso = CurrencyDisplay::inputLabel($market->currency);
+                                    $marketBase = $fineContext['schedule']['base'] ?? null;
+                                    $configured = (bool) ($fineContext['schedule']['configured'] ?? false);
+                                @endphp
+                                <div class="border rounded-10 p-3">
+                                    <div class="fw-medium mb-2">
+                                        {{ $market->name }}
+                                        ({{ $currencyIso }})
+                                    </div>
+
+                                    <div class="fs-14 text-muted mb-2">
+                                        Market Default Base:
+                                        @if ($marketBase !== null)
+                                            {{ CurrencyDisplay::formatAmount($market->currency, $marketBase) }}
+                                        @else
+                                            <span class="text-warning">Not configured</span>
+                                        @endif
+                                        @if (! $configured)
+                                            <span class="badge bg-warning-subtle text-warning ms-1">Schedule incomplete</span>
+                                        @endif
+                                    </div>
+
+                                    <div class="fs-14 mb-3">
+                                        Current Base:
+                                        @if ($fineContext['uses_market_default'])
+                                            <span class="text-success">Using market default</span>
+                                        @else
+                                            <span class="text-primary">
+                                                Override:
+                                                {{ CurrencyDisplay::formatAmount($market->currency, $fineContext['base_override']) }}
+                                            </span>
+                                        @endif
+                                    </div>
+
+                                    @can('resellers.financial.update')
+                                        <form
+                                            action="{{ route('resellers.financial.base-non-delivery-fine.update', $reseller->uuid) }}"
+                                            method="POST" class="row g-2 align-items-end">
+                                            @csrf
+                                            <input type="hidden" name="market_id" value="{{ $market->uuid }}">
+                                            <div class="col-md-6">
+                                                <label class="form-label text-muted small mb-1">Base Fine Override</label>
+                                                <div class="input-group">
+                                                    <span class="input-group-text">{{ $currencyIso }}</span>
+                                                    <input type="number" min="0" step="0.01" class="form-control"
+                                                        name="reseller_base_non_delivery_fine"
+                                                        value="{{ old('reseller_base_non_delivery_fine', $fineContext['base_override']) }}"
+                                                        placeholder="{{ $marketBase ?? 'Market default' }}">
+                                                </div>
+                                            </div>
+                                            <div class="col-md-6 d-flex flex-wrap gap-2">
+                                                <button type="submit" class="btn btn-primary text-white btn-sm">Save</button>
+                                                <button type="submit" name="use_market_default" value="1"
+                                                    class="btn btn-outline-secondary btn-sm">
+                                                    Use Market Default
+                                                </button>
+                                            </div>
+                                        </form>
+                                    @endcan
+                                </div>
+                            @endforeach
+                        </div>
+                    @endif
+                </div>
+
                 <!-- Action Card for Active Users -->
                 @if ($reseller->status === UserStatus::ACTIVE)
                     <div class="card bg-white rounded-10 border border-white mb-4">
@@ -743,7 +869,7 @@
         </div>
     </div>
 
-    @if ($referralCode)
+    @if ($referralCodeAvailable)
         <div class="modal fade" id="activateReferralModal" tabindex="-1" aria-labelledby="activateReferralModalLabel"
             aria-hidden="true">
             <div class="modal-dialog modal-dialog-centered">
