@@ -78,13 +78,74 @@
                                 <div class="small text-muted">
                                     <div>Supplier: {{ $supplierName }}</div>
                                     <div>Submitted: {{ optional($product->submitted_for_review_at)->format('M j, Y · g:i A') ?? '—' }}</div>
+                                    <div>Review type: {{ $product->hasPendingEditChanges() ? 'Product edit' : 'Product creation' }}</div>
                                     <div>System visible: {{ $product->system_visible ? 'Yes' : 'No' }}</div>
                                     <div>Web visible: {{ $product->web_visible ? 'Yes' : 'No' }}</div>
                                 </div>
                             </div>
                         </div>
 
-                        <h5 class="mb-3">Variants</h5>
+                        @if ($product->hasPendingEditChanges())
+                            @php
+                                $pending = $product->pending_changes;
+                                $pendingAttributes = is_array($pending['attributes'] ?? null) ? $pending['attributes'] : [];
+                                $pendingVariants = is_array($pending['variants'] ?? null) ? $pending['variants'] : [];
+                                $pendingDescriptions = is_array($pending['descriptions'] ?? null) ? $pending['descriptions'] : [];
+                            @endphp
+                            <div class="alert alert-info mb-4">
+                                <strong>Pending edit review.</strong>
+                                Live approved catalog data below stays sellable until you approve these changes.
+                            </div>
+                            <h5 class="mb-3">Proposed Changes</h5>
+                            <div class="border rounded-10 p-3 mb-4 bg-light-subtle">
+                                <div class="mb-2"><strong>Name:</strong> {{ $pendingAttributes['name'] ?? '—' }}</div>
+                                <div class="mb-2"><strong>Category ID:</strong> {{ $pendingAttributes['category_id'] ?? '—' }}</div>
+                                <div class="mb-2"><strong>YouTube URL:</strong> {{ $pendingAttributes['youtube_url'] ?? '—' }}</div>
+                                <div class="mb-2">
+                                    <strong>Warranty:</strong>
+                                    {{ !empty($pendingAttributes['warranty_available']) ? ('Yes — '.($pendingAttributes['warranty_period'] ?? '—')) : 'No' }}
+                                </div>
+                                @if ($pendingDescriptions !== [])
+                                    <div class="mb-2">
+                                        <strong>Descriptions:</strong>
+                                        <ul class="mb-0">
+                                            @foreach ($pendingDescriptions as $description)
+                                                <li>
+                                                    {{ $description['language_code'] ?? $description['locale'] ?? '—' }}:
+                                                    {{ \Illuminate\Support\Str::limit((string) ($description['description'] ?? ''), 160) }}
+                                                </li>
+                                            @endforeach
+                                        </ul>
+                                    </div>
+                                @endif
+                                @if ($pendingVariants !== [])
+                                    <div class="table-responsive mt-2">
+                                        <table class="table table-sm align-middle mb-0">
+                                            <thead>
+                                                <tr>
+                                                    <th>Variant</th>
+                                                    <th>Cost</th>
+                                                    <th>Selling</th>
+                                                    <th>Weight</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                @foreach ($pendingVariants as $pendingVariant)
+                                                    <tr>
+                                                        <td>{{ $pendingVariant['name'] ?? '—' }}</td>
+                                                        <td>{{ CurrencyDisplay::formatAmount($productCurrency, $pendingVariant['cost'] ?? null) }}</td>
+                                                        <td>{{ CurrencyDisplay::formatAmount($productCurrency, $pendingVariant['selling_price'] ?? null) }}</td>
+                                                        <td>{{ isset($pendingVariant['weight']) ? number_format((float) $pendingVariant['weight'], 3).' kg' : '—' }}</td>
+                                                    </tr>
+                                                @endforeach
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                @endif
+                            </div>
+                        @endif
+
+                        <h5 class="mb-3">{{ $product->hasPendingEditChanges() ? 'Current Live Variants' : 'Variants' }}</h5>
                         <div class="table-responsive">
                             <table class="table align-middle">
                                 <thead>
@@ -155,8 +216,8 @@
                                 <form method="POST" action="{{ route('products.approvals.approve', $product) }}" class="mb-3">
                                     @csrf
                                     <button type="submit" class="btn btn-success text-white w-100"
-                                        onclick="return confirm('Approve this product for reseller availability?')">
-                                        Approve Product
+                                        onclick="return confirm('{{ $product->hasPendingEditChanges() ? 'Approve these product edits and apply them to the live catalog?' : 'Approve this product for reseller availability?' }}')">
+                                        {{ $product->hasPendingEditChanges() ? 'Approve Changes' : 'Approve Product' }}
                                     </button>
                                 </form>
                             @endif
@@ -164,16 +225,17 @@
                             @if ($canReject)
                                 <form method="POST" action="{{ route('products.approvals.reject', $product) }}">
                                     @csrf
-                                    <label for="rejection_reason" class="form-label">Rejection reason</label>
+                                    <label for="rejection_reason" class="form-label">Rejection remark</label>
                                     <textarea id="rejection_reason" name="rejection_reason" rows="4"
                                         class="form-control mb-2 @error('rejection_reason') is-invalid @enderror"
-                                        required>{{ old('rejection_reason') }}</textarea>
+                                        required minlength="5"
+                                        placeholder="Explain what the supplier must correct">{{ old('rejection_reason') }}</textarea>
                                     @error('rejection_reason')
                                         <div class="invalid-feedback d-block mb-2">{{ $message }}</div>
                                     @enderror
                                     <button type="submit" class="btn btn-outline-danger w-100"
-                                        onclick="return confirm('Reject this product submission?')">
-                                        Reject Product
+                                        onclick="return confirm('{{ $product->hasPendingEditChanges() ? 'Reject these edits? The live approved product will stay unchanged.' : 'Reject this product submission?' }}')">
+                                        {{ $product->hasPendingEditChanges() ? 'Reject Changes' : 'Reject Product' }}
                                     </button>
                                 </form>
                             @endif

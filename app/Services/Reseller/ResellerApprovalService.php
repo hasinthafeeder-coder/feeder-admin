@@ -66,7 +66,10 @@ class ResellerApprovalService
             );
 
             $user->update(['status' => UserStatus::ACTIVE->value]);
-            $company->update(['status' => CompanyStatus::ACTIVE->value]);
+            $company->update([
+                'status' => CompanyStatus::ACTIVE->value,
+                'approved_at' => $company->approved_at ?? now(),
+            ]);
             $this->referralService->ensureEligibleResellerHasReferralCode($user->fresh());
 
             return true;
@@ -121,7 +124,13 @@ class ResellerApprovalService
             $user->update(['status' => $userStatus->value]);
 
             if ($user->company) {
-                $user->company->update(['status' => $companyStatus->value]);
+                $payload = ['status' => $companyStatus->value];
+
+                if ($companyStatus === CompanyStatus::ACTIVE && $user->company->approved_at === null) {
+                    $payload['approved_at'] = now();
+                }
+
+                $user->company->update($payload);
             }
 
             if ($userStatus === UserStatus::ACTIVE) {

@@ -78,6 +78,42 @@ Schedule::command('settlement:process-daily-reseller-batches')
 
 /*
 |--------------------------------------------------------------------------
+| Daily financial summary notifications
+|--------------------------------------------------------------------------
+|
+| Publishes in-app daily summaries from persisted reseller earning obligations.
+| Does not recalculate finance or send email/SMS. Uses the same scheduled actor
+| as settlement commands (FEEDER_SETTLEMENT_SCHEDULED_ACTOR_USER_ID).
+|
+| Application-side schedule registration only. Production OS cron must already
+| call this app's scheduler:
+|   * * * * * cd /path/to/feeder-admin && php artisan schedule:run >> /dev/null 2>&1
+|
+*/
+Schedule::command('notifications:process-daily-financial-summaries')
+    ->dailyAt((string) config('feeder.settlement.schedule_time', '23:30'))
+    ->timezone((string) config('feeder.settlement.schedule_timezone', 'Asia/Colombo'))
+    ->withoutOverlapping(60)
+    ->name('feeder-notifications-daily-financial-summaries');
+
+/*
+|--------------------------------------------------------------------------
+| Reseller meeting reminders (3-day / 1-day)
+|--------------------------------------------------------------------------
+|
+| Publishes in-app reminders for scheduled monthly reseller meetings.
+| Idempotent via notifications.source_event_key. Application-side schedule
+| registration only — production OS cron must already call this scheduler.
+|
+*/
+Schedule::command('meetings:process-reminders')
+    ->dailyAt('08:00')
+    ->timezone((string) config('feeder.settlement.schedule_timezone', 'Asia/Colombo'))
+    ->withoutOverlapping(30)
+    ->name('feeder-meetings-process-reminders');
+
+/*
+|--------------------------------------------------------------------------
 | Introducer bonus monthly generation
 |--------------------------------------------------------------------------
 |

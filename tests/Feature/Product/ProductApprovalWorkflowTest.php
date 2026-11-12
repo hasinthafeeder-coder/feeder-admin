@@ -98,6 +98,12 @@ class ProductApprovalWorkflowTest extends TestCase
 
         $this->actingAs($admin)
             ->post(route('products.approvals.reject', $product), [
+                'rejection_reason' => 'Nope',
+            ])
+            ->assertSessionHasErrors('rejection_reason');
+
+        $this->actingAs($admin)
+            ->post(route('products.approvals.reject', $product), [
                 'rejection_reason' => 'Missing product images.',
             ])
             ->assertRedirect(route('products.approvals.show', $product));
@@ -107,6 +113,104 @@ class ProductApprovalWorkflowTest extends TestCase
         $this->assertSame(ProductStatus::DRAFT, $product->status);
         $this->assertSame('Missing product images.', $product->rejection_reason);
         $this->assertFalse(app(ProductEligibilityService::class)->isProductSellable($product));
+    }
+
+    public function test_admin_can_approve_and_reject_pending_product_edits(): void
+    {
+        $this->allowPermissions(['products.review', 'products.approve', 'products.reject']);
+
+        $admin = $this->makeAdmin();
+        $product = $this->makeProduct([
+            'name' => 'Live Approved',
+            'status' => ProductStatus::ACTIVE,
+            'approval_status' => ProductApprovalStatus::APPROVED,
+            'approved_at' => now(),
+            'published_at' => now(),
+            'pending_changes' => [
+                'attributes' => [
+                    'name' => 'Edited Approved Name',
+                    'category_id' => null,
+                    'system_visible' => true,
+                    'web_visible' => true,
+                    'price_locked' => false,
+                    'youtube_url' => null,
+                    'warranty_available' => false,
+                    'warranty_period' => null,
+                    'updated_by' => 1,
+                ],
+                'descriptions' => [
+                    ['language_code' => 'en', 'description' => 'Edited description'],
+                ],
+                'variants' => [],
+                'images' => [],
+                'guideline' => null,
+            ],
+        ]);
+
+        // Keep category in pending payload.
+        $pending = $product->pending_changes;
+        $pending['attributes']['category_id'] = $product->category_id;
+        $variant = $product->variants()->first();
+        $pending['variants'] = [[
+            'id' => $variant->id,
+            'name' => $variant->name,
+            'barcode' => $variant->barcode,
+            'cost' => $variant->cost,
+            'selling_price' => $variant->selling_price,
+            'weight' => $variant->weight,
+            'suggested_price_min' => $variant->suggested_price_min,
+            'suggested_price_max' => $variant->suggested_price_max,
+            'reorder_level' => 0,
+            'sort_order' => 0,
+            'is_active' => true,
+        ]];
+        $product->forceFill([
+            'approval_status' => ProductApprovalStatus::PENDING_REVIEW,
+            'submitted_for_review_at' => now(),
+            'pending_changes' => $pending,
+        ])->save();
+
+        $this->assertTrue(app(ProductEligibilityService::class)->isProductSellable($product->fresh()));
+
+        $this->actingAs($admin)
+            ->get(route('products.approvals.show', $product))
+            ->assertOk()
+            ->assertSee('Proposed Changes', false)
+            ->assertSee('Edited Approved Name', false);
+
+        $this->actingAs($admin)
+            ->post(route('products.approvals.reject', $product), [
+                'rejection_reason' => 'Title needs clarification for resellers.',
+            ])
+            ->assertRedirect(route('products.approvals.show', $product));
+
+        $product->refresh();
+        $this->assertSame('Live Approved', $product->name);
+        $this->assertSame(ProductApprovalStatus::APPROVED, $product->approval_status);
+        $this->assertSame(ProductStatus::ACTIVE, $product->status);
+        $this->assertFalse($product->hasPendingEditChanges());
+        $this->assertSame('Title needs clarification for resellers.', $product->rejection_reason);
+        $this->assertTrue(app(ProductEligibilityService::class)->isProductSellable($product));
+
+        // Resubmit pending edits and approve them.
+        $product->forceFill([
+            'approval_status' => ProductApprovalStatus::PENDING_REVIEW,
+            'submitted_for_review_at' => now(),
+            'rejection_reason' => null,
+            'rejected_at' => null,
+            'rejected_by' => null,
+            'pending_changes' => $pending,
+        ])->save();
+
+        $this->actingAs($admin)
+            ->post(route('products.approvals.approve', $product))
+            ->assertRedirect(route('products.approvals.show', $product));
+
+        $product->refresh();
+        $this->assertSame('Edited Approved Name', $product->name);
+        $this->assertSame(ProductApprovalStatus::APPROVED, $product->approval_status);
+        $this->assertFalse($product->hasPendingEditChanges());
+        $this->assertTrue(app(ProductEligibilityService::class)->isProductSellable($product));
     }
 
     public function test_unauthorized_admin_cannot_approve_or_reject(): void
@@ -121,7 +225,7 @@ class ProductApprovalWorkflowTest extends TestCase
 
         $this->actingAs($this->makeAdmin())
             ->post(route('products.approvals.reject', $product), [
-                'rejection_reason' => 'Nope',
+                'rejection_reason' => 'Not authorized to reject this product.',
             ])
             ->assertForbidden();
     }

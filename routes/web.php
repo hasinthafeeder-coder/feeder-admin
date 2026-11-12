@@ -3,6 +3,10 @@
 use App\Http\Controllers\Company\CompanyBankAccountController;
 use App\Http\Controllers\Expense\CompanyExpenseController;
 use App\Http\Controllers\FileProxyController;
+use App\Http\Controllers\Meeting\MeetingCheckInController;
+use App\Http\Controllers\Meeting\MeetingController;
+use App\Http\Controllers\Meeting\MeetingReportController;
+use App\Http\Controllers\Notification\NotificationController;
 use App\Http\Controllers\Finance\FinancialOverviewController;
 use App\Http\Controllers\Order\OrderController;
 use App\Http\Controllers\Order\OrderPaymentReviewController;
@@ -160,6 +164,86 @@ Route::middleware('auth')->group(function () {
             Route::post('/{expense}/void', [CompanyExpenseController::class, 'voidExpense'])
                 ->middleware('permission:expenses.void')
                 ->name('void');
+        });
+
+    Route::prefix('notifications')
+        ->name('notifications.')
+        ->group(function () {
+            Route::get('/', [NotificationController::class, 'index'])
+                ->middleware('permission:notifications.view')
+                ->name('index');
+
+            Route::get('/create', [NotificationController::class, 'create'])
+                ->middleware('permission:notifications.create')
+                ->name('create');
+
+            Route::post('/', [NotificationController::class, 'store'])
+                ->middleware('permission:notifications.create')
+                ->name('store');
+
+            Route::get('/{notification}', [NotificationController::class, 'show'])
+                ->middleware('permission:notifications.view')
+                ->name('show');
+
+            Route::get('/{notification}/edit', [NotificationController::class, 'edit'])
+                ->middleware('permission:notifications.create')
+                ->name('edit');
+
+            Route::put('/{notification}', [NotificationController::class, 'update'])
+                ->middleware('permission:notifications.create')
+                ->name('update');
+        });
+
+    Route::prefix('meetings')
+        ->name('meetings.')
+        ->group(function () {
+            Route::get('/', [MeetingController::class, 'index'])
+                ->middleware('permission:meetings.view')
+                ->name('index');
+
+            Route::get('/create', [MeetingController::class, 'create'])
+                ->middleware('permission:meetings.manage')
+                ->name('create');
+
+            Route::post('/', [MeetingController::class, 'store'])
+                ->middleware('permission:meetings.manage')
+                ->name('store');
+
+            Route::get('/check-in', [MeetingCheckInController::class, 'show'])
+                ->middleware('permission:meetings.check_in')
+                ->name('check-in');
+
+            Route::post('/check-in/scan', [MeetingCheckInController::class, 'scan'])
+                ->middleware('permission:meetings.check_in')
+                ->name('check-in.scan');
+
+            Route::post('/check-in/manual', [MeetingCheckInController::class, 'manual'])
+                ->middleware('permission:meetings.check_in')
+                ->name('check-in.manual');
+
+            Route::get('/compliance', [MeetingReportController::class, 'compliance'])
+                ->middleware('permission:meetings.reports.view')
+                ->name('compliance');
+
+            Route::get('/{meeting}', [MeetingController::class, 'show'])
+                ->middleware('permission:meetings.view')
+                ->name('show');
+
+            Route::get('/{meeting}/edit', [MeetingController::class, 'edit'])
+                ->middleware('permission:meetings.manage')
+                ->name('edit');
+
+            Route::put('/{meeting}', [MeetingController::class, 'update'])
+                ->middleware('permission:meetings.manage')
+                ->name('update');
+
+            Route::post('/{meeting}/cancel', [MeetingController::class, 'cancel'])
+                ->middleware('permission:meetings.manage')
+                ->name('cancel');
+
+            Route::post('/{meeting}/excuses', [MeetingController::class, 'storeExcuse'])
+                ->middleware('permission:meetings.excuses.manage')
+                ->name('excuses.store');
         });
 
     Route::get('/finance/overview', [FinancialOverviewController::class, 'index'])
