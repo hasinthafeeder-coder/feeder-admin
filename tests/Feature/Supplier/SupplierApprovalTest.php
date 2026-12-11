@@ -3,6 +3,7 @@
 namespace Tests\Feature\Supplier;
 
 use App\Services\Supplier\SupplierApprovalService;
+use Feeder\Core\Enums\CompanyClassification;
 use Feeder\Core\Enums\CompanyStatus;
 use Feeder\Core\Enums\PortalCode;
 use Feeder\Core\Enums\SupplierType;
@@ -63,6 +64,33 @@ class SupplierApprovalTest extends TestCase
 
         $this->assertSame(SupplierType::PRO, $company->supplier_type);
         $this->assertTrue($supplier->fresh()->is_pro);
+    }
+
+    public function test_pending_supplier_approval_persists_selected_classification(): void
+    {
+        $this->ensureOwnerRole(PortalCode::SUPPLIER);
+        $supplier = $this->makePendingSupplier();
+
+        app(SupplierApprovalService::class)->approve(
+            $supplier,
+            SupplierType::STANDARD,
+            CompanyClassification::PART_TIME
+        );
+
+        $company = $supplier->company->fresh();
+
+        $this->assertSame(CompanyClassification::PART_TIME, $company->company_classification);
+        $this->assertSame(SupplierType::STANDARD, $company->supplier_type);
+    }
+
+    public function test_pending_supplier_defaults_to_full_time_when_classification_omitted_on_create(): void
+    {
+        $supplier = $this->makePendingSupplier();
+
+        $this->assertSame(
+            CompanyClassification::FULL_TIME,
+            $supplier->company->fresh()->company_classification
+        );
     }
 
     public function test_pending_supplier_approval_defaults_to_standard_supplier_type(): void

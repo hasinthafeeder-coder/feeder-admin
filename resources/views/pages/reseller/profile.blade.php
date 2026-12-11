@@ -2,6 +2,7 @@
 
 @section('content')
     @php
+        use Feeder\Core\Enums\CompanyClassification;
         use Feeder\Core\Enums\UserStatus;
     @endphp
 
@@ -135,7 +136,37 @@
                 @php
                     $selectedHomeCountryUuid = $reseller->company?->homeCountry?->uuid;
                     $selectedMarketUuids = $reseller->company?->allowedMarkets?->pluck('uuid')->all() ?? [];
+                    $currentClassification = $reseller->company?->company_classification
+                        ?? CompanyClassification::FULL_TIME;
                 @endphp
+
+                @if ($reseller->status !== UserStatus::PENDING && $reseller->company)
+                    <div class="card bg-white border border-white rounded-10 p-20 mb-4">
+                        <h3 class="mb-20">Company Classification</h3>
+
+                        @can('resellers.approve')
+                            <form action="{{ route('resellers.company-classification.update', $reseller) }}" method="POST">
+                                @csrf
+                                @method('PUT')
+                                <div class="d-flex flex-column gap-2 mb-3">
+                                    @foreach (CompanyClassification::cases() as $classification)
+                                        <label class="d-flex align-items-center gap-2 mb-0">
+                                            <input type="radio" name="company_classification"
+                                                value="{{ $classification->value }}"
+                                                @checked(old('company_classification', $currentClassification->value) === $classification->value)>
+                                            <span>{{ $classification->label() }}</span>
+                                        </label>
+                                    @endforeach
+                                </div>
+                                <div class="d-flex justify-content-end">
+                                    <button type="submit" class="btn btn-primary text-white">Save Classification</button>
+                                </div>
+                            </form>
+                        @else
+                            <p class="mb-0 fs-16 text-secondary">{{ $currentClassification->label() }}</p>
+                        @endcan
+                    </div>
+                @endif
 
                 <div class="card bg-white border border-white rounded-10 p-20 mb-4">
                     <div class="d-flex justify-content-between align-items-center mb-20">
@@ -534,27 +565,60 @@
                         <h3>Suppliers</h3>
 
                         @can('resellers.suppliers.assign')
-                            <div class="row">
-                                <form class="d-flex align-items-stretch justify-content-between mt-3 w-100"
+                            @php
+                                $selectedAssignmentClassification = old(
+                                    'company_classification',
+                                    $assignmentClassification?->value
+                                );
+                            @endphp
+                            <div class="row mt-3">
+                                <form method="GET" action="{{ route('resellers.show', $reseller) }}"
+                                    class="d-flex align-items-stretch gap-2 w-100 mb-3">
+                                    <div class="col-lg-8">
+                                        <div class="form-floating h-100">
+                                            <select class="form-select form-control h-100"
+                                                id="floatingSelectSupplierClassification"
+                                                name="company_classification"
+                                                onchange="this.form.submit()">
+                                                <option value="">Select classification</option>
+                                                @foreach (CompanyClassification::cases() as $classification)
+                                                    <option value="{{ $classification->value }}"
+                                                        @selected($selectedAssignmentClassification === $classification->value)>
+                                                        {{ $classification->label() }}
+                                                    </option>
+                                                @endforeach
+                                            </select>
+                                            <label for="floatingSelectSupplierClassification">Classification</label>
+                                        </div>
+                                    </div>
+                                </form>
+
+                                <form class="d-flex align-items-stretch justify-content-between w-100"
                                     action="{{ route('resellers.suppliers.store', $reseller) }}" method="POST">
                                     @csrf
+                                    <input type="hidden" name="company_classification"
+                                        value="{{ $selectedAssignmentClassification }}">
                                     <div class="col-lg-8">
                                         <div class="form-floating h-100">
                                             <select class="form-select form-control h-100" id="floatingSelectSupplier1"
-                                                name="supplier" aria-label="Floating label select example">
+                                                name="supplier" aria-label="Floating label select example"
+                                                @disabled($assignmentClassification === null)>
                                                 <option value="" selected>Select</option>
-                                                <option value="all">Select All Suppliers</option>
-                                                @foreach ($assignableSuppliers as $supplierOption)
-                                                    <option value="{{ $supplierOption->uuid }}">
-                                                        {{ $supplierOption->company?->name ?? $supplierOption->email }}
-                                                    </option>
-                                                @endforeach
+                                                @if ($assignmentClassification !== null)
+                                                    <option value="all">Select All Suppliers</option>
+                                                    @foreach ($assignableSuppliers as $supplierOption)
+                                                        <option value="{{ $supplierOption->uuid }}">
+                                                            {{ $supplierOption->company?->name ?? $supplierOption->email }}
+                                                        </option>
+                                                    @endforeach
+                                                @endif
                                             </select>
                                             <label for="floatingSelectSupplier1">Supplier Name</label>
                                         </div>
                                     </div>
                                     <div class="col-lg-3">
-                                        <button type="submit" class="btn btn-primary text-white w-100 h-100">Add</button>
+                                        <button type="submit" class="btn btn-primary text-white w-100 h-100"
+                                            @disabled($assignmentClassification === null)>Add</button>
                                     </div>
                                 </form>
                             </div>
@@ -682,6 +746,127 @@
                                     @endcan
                                 </div>
                             @endforeach
+                        </div>
+                    @endif
+                </div>
+
+                <div class="card bg-white border border-white rounded-10 p-20 mb-4">
+                    <div class="d-flex justify-content-between align-items-center mb-20">
+                        <h3 class="mb-0">Monthly Order Target &amp; Fine</h3>
+                    </div>
+
+                    <p class="text-muted fs-14 mb-3">
+                        Courier-confirmed Delivered order targets by market/month. Receipt approval marks the fine paid
+                        and reactivates only when the suspension reason is the unpaid monthly fine and no other open
+                        monthly fine remains. Manual reactivation from the profile does not mark fines paid.
+                    </p>
+
+                    @if ($reseller->company?->suspension_reason)
+                        <div class="alert alert-warning fs-14">
+                            Suspension reason:
+                            <strong>{{ $reseller->company->suspension_reason->label() }}</strong>
+                            @if ($reseller->company->suspended_at)
+                                <span class="text-muted">({{ $reseller->company->suspended_at->format('M d, Y H:i') }})</span>
+                            @endif
+                        </div>
+                    @endif
+
+                    @if (empty($monthlyTargetObligations))
+                        <p class="text-muted mb-0">No monthly order-target obligations recorded for this reseller.</p>
+                    @else
+                        <div class="table-responsive">
+                            <table class="table align-middle mb-0">
+                                <thead>
+                                    <tr>
+                                        <th>Period</th>
+                                        <th>Market</th>
+                                        <th>Target</th>
+                                        <th>Eligible</th>
+                                        <th>Fine</th>
+                                        <th>Status</th>
+                                        <th>Receipt</th>
+                                        <th></th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach ($monthlyTargetObligations as $obligation)
+                                        @php
+                                            $latestReceipt = $obligation->latestReceipt;
+                                        @endphp
+                                        <tr>
+                                            <td>{{ $obligation->periodLabel() }}</td>
+                                            <td>{{ $obligation->market?->name ?? $obligation->market_code_snapshot }}</td>
+                                            <td>{{ number_format((int) $obligation->target_count_snapshot) }}</td>
+                                            <td>{{ number_format((int) $obligation->eligible_order_count) }}</td>
+                                            <td>
+                                                {{ $obligation->currency_code_snapshot }}
+                                                {{ number_format((float) $obligation->fine_amount_snapshot, 2) }}
+                                            </td>
+                                            <td>{{ $obligation->status?->label() ?? $obligation->status }}</td>
+                                            <td>
+                                                @if ($latestReceipt)
+                                                    <div>{{ $latestReceipt->review_status?->label() ?? $latestReceipt->review_status }}</div>
+                                                    @if ($latestReceipt->rejection_remark)
+                                                        <small class="text-danger">{{ $latestReceipt->rejection_remark }}</small>
+                                                    @endif
+                                                    @if ($latestReceipt->file_uuid)
+                                                        <div>
+                                                            <a href="{{ route('files.download', $latestReceipt->file_uuid) }}" class="fs-13">Download receipt</a>
+                                                        </div>
+                                                    @endif
+                                                    @if ($obligation->auto_suspend_suppressed_at)
+                                                        <small class="text-muted d-block mt-1">
+                                                            Auto-suspend suppressed
+                                                            {{ $obligation->auto_suspend_suppressed_at->format('M d, Y') }}
+                                                        </small>
+                                                    @endif
+                                                @else
+                                                    <span class="text-muted">None</span>
+                                                @endif
+                                            </td>
+                                            <td class="text-end">
+                                                @can('resellers.monthly_target_fine.review')
+                                                    @if ($latestReceipt && $latestReceipt->review_status?->value === 'PENDING_REVIEW')
+                                                        <form action="{{ route('resellers.monthly-target-receipts.approve', [$reseller->uuid, $latestReceipt->uuid]) }}"
+                                                              method="POST" class="d-inline">
+                                                            @csrf
+                                                            <button type="submit" class="btn btn-sm btn-success text-white">Approve</button>
+                                                        </form>
+                                                        <button type="button"
+                                                                class="btn btn-sm btn-outline-danger"
+                                                                data-bs-toggle="modal"
+                                                                data-bs-target="#rejectMonthlyReceiptModal{{ $latestReceipt->id }}">
+                                                            Reject
+                                                        </button>
+
+                                                        <div class="modal fade" id="rejectMonthlyReceiptModal{{ $latestReceipt->id }}" tabindex="-1" aria-hidden="true">
+                                                            <div class="modal-dialog">
+                                                                <div class="modal-content">
+                                                                    <form action="{{ route('resellers.monthly-target-receipts.reject', [$reseller->uuid, $latestReceipt->uuid]) }}" method="POST">
+                                                                        @csrf
+                                                                        <div class="modal-header">
+                                                                            <h1 class="modal-title fs-5">Reject receipt</h1>
+                                                                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                                                                        </div>
+                                                                        <div class="modal-body">
+                                                                            <label class="form-label">Rejection remark</label>
+                                                                            <textarea name="rejection_remark" class="form-control" rows="3" required></textarea>
+                                                                        </div>
+                                                                        <div class="modal-footer">
+                                                                            <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                                                                            <button type="submit" class="btn btn-danger text-white">Reject</button>
+                                                                        </div>
+                                                                    </form>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                    @endif
+                                                @endcan
+                                            </td>
+                                        </tr>
+                                    @endforeach
+                                </tbody>
+                            </table>
                         </div>
                     @endif
                 </div>
@@ -824,7 +1009,7 @@
                             </select>
                         </div>
 
-                        <div class="mb-0">
+                        <div class="mb-3">
                             <label class="form-label text-muted small">Allowed Selling Markets</label>
                             <div class="d-flex flex-column gap-2">
                                 @foreach ($activeMarkets as $market)
@@ -835,6 +1020,22 @@
                                 @endforeach
                             </div>
                         </div>
+
+                        @if ($reseller->status === UserStatus::PENDING)
+                            <div class="mb-0">
+                                <label class="form-label text-muted small">Company Classification</label>
+                                <div class="d-flex flex-column gap-2">
+                                    @foreach (CompanyClassification::cases() as $classification)
+                                        <label class="d-flex align-items-center gap-2 mb-0">
+                                            <input type="radio" name="company_classification"
+                                                value="{{ $classification->value }}"
+                                                @checked(old('company_classification', CompanyClassification::FULL_TIME->value) === $classification->value)>
+                                            <span>{{ $classification->label() }}</span>
+                                        </label>
+                                    @endforeach
+                                </div>
+                            </div>
+                        @endif
                     </form>
                 </div>
                 <div class="modal-footer">

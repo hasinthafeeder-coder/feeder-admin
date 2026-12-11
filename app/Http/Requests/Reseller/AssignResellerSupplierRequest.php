@@ -2,7 +2,9 @@
 
 namespace App\Http\Requests\Reseller;
 
+use Feeder\Core\Enums\CompanyClassification;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class AssignResellerSupplierRequest extends FormRequest
 {
@@ -14,6 +16,10 @@ class AssignResellerSupplierRequest extends FormRequest
     public function rules(): array
     {
         return [
+            'company_classification' => [
+                'required',
+                Rule::enum(CompanyClassification::class),
+            ],
             'supplier' => ['required', 'string', 'max:50'],
         ];
     }
@@ -21,6 +27,8 @@ class AssignResellerSupplierRequest extends FormRequest
     public function messages(): array
     {
         return [
+            'company_classification.required' => 'Please select a classification before assigning suppliers.',
+            'company_classification.enum' => 'The selected company classification is invalid.',
             'supplier.required' => 'Please select a supplier.',
         ];
     }

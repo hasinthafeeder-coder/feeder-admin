@@ -3,7 +3,9 @@
 namespace App\Http\Controllers;
 
 use App\Services\FileServer\FileProxyService;
+use Feeder\Core\Models\User;
 use Feeder\Core\Services\Expense\CompanyExpenseLedgerService;
+use Feeder\Core\Services\MonthlyOrderTarget\ResellerMonthlyOrderTargetReceiptService;
 use Feeder\Core\Services\Order\OrderPaymentReviewService;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
@@ -14,6 +16,7 @@ class FileProxyController extends Controller
         private readonly FileProxyService $fileProxyService,
         private readonly OrderPaymentReviewService $paymentReviewService,
         private readonly CompanyExpenseLedgerService $expenseLedger,
+        private readonly ResellerMonthlyOrderTargetReceiptService $monthlyTargetReceipts,
     ) {}
 
     public function thumbnail(string $uuid, string $size = 'md'): Response
@@ -48,6 +51,10 @@ class FileProxyController extends Controller
         }
 
         $this->expenseLedger->authorizeSupportingDocument($actor, $uuid);
+
+        if ($actor instanceof User) {
+            $this->monthlyTargetReceipts->authorizeFileAccess($actor, $uuid);
+        }
     }
 
     private function authorizePaymentProof(string $uuid): void

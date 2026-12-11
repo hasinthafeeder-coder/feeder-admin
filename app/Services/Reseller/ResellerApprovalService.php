@@ -2,12 +2,15 @@
 
 namespace App\Services\Reseller;
 
+use Feeder\Core\Enums\CompanyClassification;
 use Feeder\Core\Enums\CompanyStatus;
+use Feeder\Core\Enums\CompanySuspensionReason;
 use Feeder\Core\Enums\PortalCode;
 use Feeder\Core\Enums\UserStatus;
 use Feeder\Core\Models\Company;
 use Feeder\Core\Models\User;
 use Feeder\Core\Services\MarketService;
+use Feeder\Core\Services\MonthlyOrderTarget\ResellerMonthlyOrderTargetSuspensionService;
 use Feeder\Core\Services\PortalOwnerRoleService;
 use Feeder\Core\Services\Referral\ReferralService;
 use Feeder\Core\Services\ResellerMarketAccessService;
@@ -21,10 +24,16 @@ class ResellerApprovalService
         private readonly ResellerMarketAccessService $marketAccessService,
         private readonly PortalOwnerRoleService $portalOwnerRoleService,
         private readonly ReferralService $referralService,
+        private readonly ResellerMonthlyOrderTargetSuspensionService $monthlyTargetSuspensions,
     ) {}
 
-    public function approve(User $user, ?string $homeCountryUuid = null, array $allowedMarketUuids = [], ?User $approvedBy = null): bool
-    {
+    public function approve(
+        User $user,
+        ?string $homeCountryUuid = null,
+        array $allowedMarketUuids = [],
+        ?User $approvedBy = null,
+        ?CompanyClassification $classification = null,
+    ): bool {
         if ($user->status === UserStatus::SUSPENDED) {
             return $this->activate($user);
         }
@@ -32,6 +41,12 @@ class ResellerApprovalService
         if ($user->status !== UserStatus::PENDING) {
             throw ValidationException::withMessages([
                 'user' => 'Only pending resellers can be approved with market settings.',
+            ]);
+        }
+
+        if ($classification === null) {
+            throw ValidationException::withMessages([
+                'company_classification' => 'Company classification is required.',
             ]);
         }
 
@@ -52,11 +67,12 @@ class ResellerApprovalService
             ]);
         }
 
-        return DB::transaction(function () use ($user, $company, $homeCountry, $markets, $approvedBy): bool {
+        return DB::transaction(function () use ($user, $company, $homeCountry, $markets, $approvedBy, $classification): bool {
             $this->portalOwnerRoleService->assignOwnerRole($user, PortalCode::RESELLER);
 
             $company->update([
                 'home_country_id' => $homeCountry->id,
+                'company_classification' => $classification->value,
             ]);
 
             $this->marketAccessService->syncMarketAccess(
@@ -87,20 +103,55 @@ class ResellerApprovalService
 
     public function suspend(User $user): bool
     {
-        return $this->updateStatus(
-            $user,
-            UserStatus::SUSPENDED,
-            CompanyStatus::SUSPENDED
-        );
+        return DB::transaction(function () use ($user) {
+            $updated = $this->updateStatus(
+                $user,
+                UserStatus::SUSPENDED,
+                CompanyStatus::SUSPENDED
+            );
+
+            if ($updated && $user->company) {
+                $this->monthlyTargetSuspensions->recordAdminSuspension(
+                    $user->company->fresh(),
+                    auth()->user() instanceof User ? auth()->user() : null,
+                );
+            }
+
+            return $updated;
+        });
     }
 
     public function activate(User $user): bool
     {
-        return $this->updateStatus(
-            $user,
-            UserStatus::ACTIVE,
-            CompanyStatus::ACTIVE
-        );
+        $company = $user->company;
+
+        if (
+            $company
+            && $company->status === CompanyStatus::SUSPENDED
+            && $company->suspension_reason === CompanySuspensionReason::MONTHLY_ORDER_TARGET_FINE
+        ) {
+            $this->monthlyTargetSuspensions->manuallyReactivate(
+                $company,
+                auth()->user() instanceof User ? auth()->user() : $user,
+                'Manual reactivation from reseller profile',
+            );
+
+            return true;
+        }
+
+        return DB::transaction(function () use ($user) {
+            $updated = $this->updateStatus(
+                $user,
+                UserStatus::ACTIVE,
+                CompanyStatus::ACTIVE
+            );
+
+            if ($updated && $user->company) {
+                $this->monthlyTargetSuspensions->clearSuspensionMetadata($user->company->fresh());
+            }
+
+            return $updated;
+        });
     }
 
     public function delete(User $user): bool

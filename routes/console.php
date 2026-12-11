@@ -142,3 +142,28 @@ Schedule::command(\App\Services\Settlement\IntroducerBonusMonthlySchedule::COMMA
     ->timezone($introducerBonusSchedule->timezone())
     ->withoutOverlapping(180)
     ->name(\App\Services\Settlement\IntroducerBonusMonthlySchedule::NAME);
+
+/*
+|--------------------------------------------------------------------------
+| Reseller monthly order-target evaluation
+|--------------------------------------------------------------------------
+|
+| monthly-order-target:evaluate evaluates the previous completed calendar
+| month in each market timezone. Grace-period resellers are skipped. Missed
+| targets create/update a snapshotted fine obligation and suspend the
+| company when attributable. The command is idempotent; the 2nd is a retry.
+|
+| Production OS cron must already invoke this app's scheduler every minute:
+|   * * * * * cd /path/to/feeder-admin && php artisan schedule:run >> /dev/null 2>&1
+|
+| FEEDER_SETTLEMENT_SCHEDULED_ACTOR_USER_ID must identify an existing user.
+|
+*/
+
+$monthlyOrderTargetSchedule = app(\App\Services\MonthlyOrderTarget\MonthlyOrderTargetEvaluationSchedule::class);
+
+Schedule::command(\App\Services\MonthlyOrderTarget\MonthlyOrderTargetEvaluationSchedule::COMMAND)
+    ->cron(\App\Services\MonthlyOrderTarget\MonthlyOrderTargetEvaluationSchedule::EXPRESSION)
+    ->timezone($monthlyOrderTargetSchedule->timezone())
+    ->withoutOverlapping(180)
+    ->name(\App\Services\MonthlyOrderTarget\MonthlyOrderTargetEvaluationSchedule::NAME);

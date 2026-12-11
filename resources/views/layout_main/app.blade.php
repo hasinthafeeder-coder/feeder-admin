@@ -102,11 +102,11 @@
 
         <aside id="layout-menu" class="layout-menu menu-vertical menu active" data-simplebar>
             @php
-                $menu = $menu ?? (
-                    auth()->check()
+                $menu =
+                    $menu ??
+                    (auth()->check()
                         ? app(\Feeder\Core\Authorization\Services\MenuService::class)->getForUser(auth()->user())
-                        : new \Feeder\Core\Authorization\Menu\Menu()
-                );
+                        : new \Feeder\Core\Authorization\Menu\Menu());
             @endphp
             <ul class="menu-inner">
                 @foreach ($menu->getSections() as $section)
@@ -121,16 +121,20 @@
 
                             if ($item->hasChildren()) {
                                 foreach ($item->getChildren() as $child) {
-                                    if ($child->getRoute() && Route::has($child->getRoute()) && request()->routeIs($child->getRoute())) {
+                                    if (
+                                        $child->getRoute() &&
+                                        Route::has($child->getRoute()) &&
+                                        request()->routeIs($child->getRoute())
+                                    ) {
                                         $isOpen = true;
                                     }
                                 }
 
                                 if (
-                                    ! $isOpen
-                                    && $item->getRoute()
-                                    && Route::has($item->getRoute())
-                                    && request()->routeIs($item->getRoute())
+                                    !$isOpen &&
+                                    $item->getRoute() &&
+                                    Route::has($item->getRoute()) &&
+                                    request()->routeIs($item->getRoute())
                                 ) {
                                     $isOpen = true;
                                 }
@@ -182,8 +186,7 @@
                                 <a href="{{ route($item->getRoute()) }}"
                                     class="menu-link {{ $isActive ? 'active' : '' }}">
                                     @if ($item->getIcon())
-                                        <span
-                                            class="material-symbols-outlined menu-icon">{{ $item->getIcon() }}</span>
+                                        <span class="material-symbols-outlined menu-icon">{{ $item->getIcon() }}</span>
                                     @endif
 
                                     <span class="title">{{ $item->getTitle() }}</span>
@@ -555,9 +558,7 @@
             <!-- Start Footer Area -->
             <footer class="footer-area bg-white text-center rounded-10 rounded-bottom-0">
                 <p class="fs-16 text-body">
-                    © <span class="text-secondary">Fila</span> is Proudly Owned by
-                    <a href="https://envytheme.com/" target="_blank"
-                        class="text-decoration-none text-primary">EnvyTheme</a>
+                    © 2026 <span class="text-secondary">Feeder Global</span>. All rights reserved.
                 </p>
             </footer>
             <!-- End Footer Area -->

@@ -8,16 +8,59 @@
                     <div class="card-body p-20">
                         <h4 class="fs-18 fw-medium mb-20">Supplier Management</h4>
 
+                        <div class="card bg-light border-0 rounded-10 p-20 mb-4" id="supplierRegistrationUrlCard">
+                            <h5 class="fs-16 fw-medium mb-2">Supplier Registration URL</h5>
+                            <p class="text-muted fs-14 mb-3">
+                                Share this invitation link with suppliers. It uses a dedicated registration code and is not part of the reseller referral system.
+                            </p>
+                            @if ($supplierRegistrationConfigured && filled($supplierRegistrationUrl))
+                                <label class="form-label text-muted small mb-1" for="supplierRegistrationUrlInput">Invitation URL</label>
+                                <div class="input-group">
+                                    <input type="text"
+                                           id="supplierRegistrationUrlInput"
+                                           class="form-control"
+                                           readonly
+                                           value="{{ $supplierRegistrationUrl }}">
+                                    <button type="button"
+                                            class="btn btn-outline-secondary"
+                                            id="copySupplierRegistrationUrlBtn">
+                                        Copy URL
+                                    </button>
+                                </div>
+                                <div id="supplierRegistrationUrlCopyFeedback" class="fs-13 mt-2 text-muted" aria-live="polite"></div>
+                            @else
+                                <div class="alert alert-warning mb-0" role="alert">
+                                    Configure <code>SUPPLIER_PORTAL_PUBLIC_URL</code> and
+                                    <code>SUPPLIER_REGISTRATION_INVITATION_CODE</code> to enable the supplier invitation URL.
+                                </div>
+                            @endif
+                        </div>
+
                         <!-- Search Bar -->
                         <div class="mb-4">
-                            <form method="GET" action="{{ route('suppliers.index') }}" class="d-flex gap-2">
+                            @php
+                                use Feeder\Core\Enums\CompanyClassification;
+                                $selectedClassification = request('company_classification');
+                            @endphp
+                            <form method="GET" action="{{ route('suppliers.index') }}" class="d-flex flex-wrap gap-2">
                                 <div class="flex-grow-1">
-                                    <input type="text" name="search" class="form-control" 
+                                    <input type="text" name="search" class="form-control"
                                            placeholder="Search by name, email, phone or company"
                                            value="{{ request('search') }}" />
                                 </div>
+                                <div style="min-width: 180px;">
+                                    <select name="company_classification" class="form-select">
+                                        <option value="">All Classifications</option>
+                                        @foreach (CompanyClassification::cases() as $classification)
+                                            <option value="{{ $classification->value }}"
+                                                @selected($selectedClassification === $classification->value)>
+                                                {{ $classification->label() }}
+                                            </option>
+                                        @endforeach
+                                    </select>
+                                </div>
                                 <button type="submit" class="btn btn-primary text-white">Search</button>
-                                @if(request('search'))
+                                @if(request('search') || filled(request('company_classification')))
                                     <a href="{{ route('suppliers.index') }}" class="btn btn-outline-secondary">Clear</a>
                                 @endif
                             </form>
@@ -146,6 +189,47 @@
         tooltipTriggerList.map(function(tooltipTriggerEl) {
             return new bootstrap.Tooltip(tooltipTriggerEl);
         });
+
+        const copyBtn = document.getElementById('copySupplierRegistrationUrlBtn');
+        const urlInput = document.getElementById('supplierRegistrationUrlInput');
+        const feedback = document.getElementById('supplierRegistrationUrlCopyFeedback');
+
+        if (copyBtn && urlInput) {
+            copyBtn.addEventListener('click', async function() {
+                const value = urlInput.value || '';
+
+                if (!value) {
+                    if (feedback) {
+                        feedback.textContent = 'Registration URL is unavailable.';
+                        feedback.classList.add('text-danger');
+                        feedback.classList.remove('text-success');
+                    }
+                    return;
+                }
+
+                try {
+                    if (navigator.clipboard && navigator.clipboard.writeText) {
+                        await navigator.clipboard.writeText(value);
+                    } else {
+                        urlInput.focus();
+                        urlInput.select();
+                        document.execCommand('copy');
+                    }
+
+                    if (feedback) {
+                        feedback.textContent = 'URL copied.';
+                        feedback.classList.add('text-success');
+                        feedback.classList.remove('text-danger');
+                    }
+                } catch (error) {
+                    if (feedback) {
+                        feedback.textContent = 'Unable to copy URL. Copy it manually from the field.';
+                        feedback.classList.add('text-danger');
+                        feedback.classList.remove('text-success');
+                    }
+                }
+            });
+        }
     });
 </script>
 

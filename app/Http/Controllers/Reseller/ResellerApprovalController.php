@@ -8,6 +8,8 @@ use App\Http\Requests\Reseller\RejectResellerRequest;
 use App\Http\Requests\Reseller\SuspendResellerRequest;
 use App\Http\Requests\Reseller\ActivateResellerRequest;
 use App\Services\Reseller\ResellerApprovalService;
+use Feeder\Core\Enums\CompanyClassification;
+use Feeder\Core\Enums\UserStatus;
 use Feeder\Core\Models\User;
 use Illuminate\Http\RedirectResponse;
 
@@ -17,11 +19,16 @@ class ResellerApprovalController extends Controller
 
     public function approve(ApproveResellerRequest $request, User $user): RedirectResponse
     {
+        $classification = $user->status === UserStatus::PENDING
+            ? CompanyClassification::from($request->validated('company_classification'))
+            : null;
+
         $this->approvalService->approve(
             $user,
             $request->validated('home_country_id'),
             $request->validated('allowed_market_ids', []),
-            $request->user()
+            $request->user(),
+            $classification
         );
 
         return redirect()->back()->with('success', 'Reseller approved successfully.');

@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Supplier;
 
+use Feeder\Core\Enums\CompanyClassification;
 use Feeder\Core\Enums\SupplierType;
 use Feeder\Core\Enums\UserStatus;
 use Feeder\Core\Models\User;
@@ -26,6 +27,10 @@ class ApproveSupplierRequest extends FormRequest
                     'required',
                     Rule::enum(SupplierType::class),
                 ],
+                'company_classification' => [
+                    'required',
+                    Rule::enum(CompanyClassification::class),
+                ],
             ];
         }
 
@@ -37,6 +42,8 @@ class ApproveSupplierRequest extends FormRequest
         return [
             'supplier_type.required' => 'Supplier type is required.',
             'supplier_type.enum' => 'The selected supplier type is invalid.',
+            'company_classification.required' => 'Company classification is required.',
+            'company_classification.enum' => 'The selected company classification is invalid.',
         ];
     }
 }

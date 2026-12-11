@@ -2,6 +2,7 @@
 
 @section('content')
     @php
+        use Feeder\Core\Enums\CompanyClassification;
         use Feeder\Core\Enums\SupplierType;
         use Feeder\Core\Enums\UserStatus;
     @endphp
@@ -129,6 +130,8 @@
 
                 @php
                     $currentSupplierType = $supplier->company?->supplier_type ?? SupplierType::STANDARD;
+                    $currentClassification = $supplier->company?->company_classification
+                        ?? CompanyClassification::FULL_TIME;
                 @endphp
 
                 @if ($supplier->status !== UserStatus::PENDING && $supplier->company)
@@ -154,6 +157,32 @@
                             </form>
                         @else
                             <p class="mb-0 fs-16 text-secondary">{{ $currentSupplierType->label() }}</p>
+                        @endcan
+                    </div>
+
+                    <div class="card bg-white border border-white rounded-10 p-20 mb-4">
+                        <h3 class="mb-20">Company Classification</h3>
+
+                        @can('suppliers.approve')
+                            <form action="{{ route('suppliers.company-classification.update', $supplier) }}" method="POST">
+                                @csrf
+                                @method('PUT')
+                                <div class="d-flex flex-column gap-2 mb-3">
+                                    @foreach (CompanyClassification::cases() as $classification)
+                                        <label class="d-flex align-items-center gap-2 mb-0">
+                                            <input type="radio" name="company_classification"
+                                                value="{{ $classification->value }}"
+                                                @checked(old('company_classification', $currentClassification->value) === $classification->value)>
+                                            <span>{{ $classification->label() }}</span>
+                                        </label>
+                                    @endforeach
+                                </div>
+                                <div class="d-flex justify-content-end">
+                                    <button type="submit" class="btn btn-primary text-white">Save Classification</button>
+                                </div>
+                            </form>
+                        @else
+                            <p class="mb-0 fs-16 text-secondary">{{ $currentClassification->label() }}</p>
                         @endcan
                     </div>
                 @endif
@@ -575,7 +604,7 @@
                         method="POST">
                         @csrf
                         @if ($supplier->status === UserStatus::PENDING)
-                            <div class="mb-0">
+                            <div class="mb-3">
                                 <label class="form-label text-muted small">Supplier Type</label>
                                 <div class="d-flex flex-column gap-2">
                                     @foreach (SupplierType::cases() as $supplierType)
@@ -583,6 +612,19 @@
                                             <input type="radio" name="supplier_type" value="{{ $supplierType->value }}"
                                                 @checked(old('supplier_type', $supplier->company?->supplier_type?->value ?? SupplierType::STANDARD->value) === $supplierType->value)>
                                             <span>{{ $supplierType->label() }}</span>
+                                        </label>
+                                    @endforeach
+                                </div>
+                            </div>
+                            <div class="mb-0">
+                                <label class="form-label text-muted small">Company Classification</label>
+                                <div class="d-flex flex-column gap-2">
+                                    @foreach (CompanyClassification::cases() as $classification)
+                                        <label class="d-flex align-items-center gap-2 mb-0">
+                                            <input type="radio" name="company_classification"
+                                                value="{{ $classification->value }}"
+                                                @checked(old('company_classification', CompanyClassification::FULL_TIME->value) === $classification->value)>
+                                            <span>{{ $classification->label() }}</span>
                                         </label>
                                     @endforeach
                                 </div>

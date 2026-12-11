@@ -127,9 +127,10 @@
                         </div>
                     </div>
 
-                    <div class="mt-3">
-                        {{ $products->links() }}
-                    </div>
+                    @include('partials.pagination', [
+                        'paginator' => $products,
+                        'ariaLabel' => 'Product approvals pagination',
+                    ])
                 @else
                     <div class="text-center text-muted py-5">
                         No products in this review filter.

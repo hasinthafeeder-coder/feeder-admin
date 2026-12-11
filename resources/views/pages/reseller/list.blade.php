@@ -10,14 +10,29 @@
 
                         <!-- Search Bar -->
                         <div class="mb-4">
-                            <form method="GET" action="{{ route('resellers.index') }}" class="d-flex gap-2">
+                            @php
+                                use Feeder\Core\Enums\CompanyClassification;
+                                $selectedClassification = request('company_classification');
+                            @endphp
+                            <form method="GET" action="{{ route('resellers.index') }}" class="d-flex flex-wrap gap-2">
                                 <div class="flex-grow-1">
-                                    <input type="text" name="search" class="form-control" 
+                                    <input type="text" name="search" class="form-control"
                                            placeholder="Search by name, email, phone or company"
                                            value="{{ request('search') }}" />
                                 </div>
+                                <div style="min-width: 180px;">
+                                    <select name="company_classification" class="form-select">
+                                        <option value="">All Classifications</option>
+                                        @foreach (CompanyClassification::cases() as $classification)
+                                            <option value="{{ $classification->value }}"
+                                                @selected($selectedClassification === $classification->value)>
+                                                {{ $classification->label() }}
+                                            </option>
+                                        @endforeach
+                                    </select>
+                                </div>
                                 <button type="submit" class="btn btn-primary text-white">Search</button>
-                                @if(request('search'))
+                                @if(request('search') || filled(request('company_classification')))
                                     <a href="{{ route('resellers.index') }}" class="btn btn-outline-secondary">Clear</a>
                                 @endif
                             </form>

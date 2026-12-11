@@ -2,6 +2,7 @@
 
 namespace App\Services\Supplier;
 
+use Feeder\Core\Enums\CompanyClassification;
 use Feeder\Core\Enums\CompanyStatus;
 use Feeder\Core\Enums\PortalCode;
 use Feeder\Core\Enums\SupplierType;
@@ -16,15 +17,30 @@ class SupplierApprovalService
         private readonly PortalOwnerRoleService $portalOwnerRoleService,
     ) {}
 
-    public function approve(User $user, ?SupplierType $supplierType = null): bool
-    {
-        return DB::transaction(function () use ($user, $supplierType): bool {
+    public function approve(
+        User $user,
+        ?SupplierType $supplierType = null,
+        ?CompanyClassification $classification = null,
+    ): bool {
+        return DB::transaction(function () use ($user, $supplierType, $classification): bool {
             $this->portalOwnerRoleService->assignOwnerRole($user, PortalCode::SUPPLIER);
 
             $this->applyStatus($user, UserStatus::ACTIVE, CompanyStatus::ACTIVE);
 
-            if ($supplierType !== null && $user->company) {
-                $user->company->update(['supplier_type' => $supplierType->value]);
+            if ($user->company) {
+                $companyUpdates = [];
+
+                if ($supplierType !== null) {
+                    $companyUpdates['supplier_type'] = $supplierType->value;
+                }
+
+                if ($classification !== null) {
+                    $companyUpdates['company_classification'] = $classification->value;
+                }
+
+                if ($companyUpdates !== []) {
+                    $user->company->update($companyUpdates);
+                }
             }
 
             return true;

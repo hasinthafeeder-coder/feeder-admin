@@ -123,9 +123,8 @@ class CompanyExpenseLedgerTest extends TestCase
             }
         }
 
-        $this->assertNotNull($expenses);
-        $this->assertSame('expenses.index', $expenses->getRoute());
-        $this->assertSame('expenses.view', $expenses->getPermission());
+        // Expenses remains routable but is intentionally hidden from the admin sidebar.
+        $this->assertNull($expenses);
 
         $hidden = $this->makeAdmin();
         $this->allowPermissions(['dashboard.view']);
@@ -133,7 +132,7 @@ class CompanyExpenseLedgerTest extends TestCase
 
         $this->allowPermissions(['expenses.view']);
         $titles = $this->menuTitles(app(MenuService::class)->getForUser($hidden));
-        $this->assertContains('Expenses', $titles);
+        $this->assertNotContains('Expenses', $titles);
     }
 
     public function test_authorization_blocks_guests_and_missing_permissions(): void

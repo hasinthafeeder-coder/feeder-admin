@@ -48,7 +48,8 @@ class AdminResellerSettlementUiTest extends TestCase
             }
         }
 
-        $this->assertSame(['Payment Batches', 'Plus Report', 'Minus Report', 'Daily Generation'], $titles);
+        $this->assertSame(['Payment Batches', 'Plus Report', 'Minus Report'], $titles);
+        $this->assertNotContains('Daily Generation', $titles);
         $this->assertNotContains('Overview', $titles);
     }
 

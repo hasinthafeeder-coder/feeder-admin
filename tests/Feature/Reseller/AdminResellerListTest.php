@@ -4,6 +4,7 @@ namespace Tests\Feature\Reseller;
 
 use App\Services\Reseller\ResellerService;
 use Feeder\Core\Authorization\Services\PermissionService;
+use Feeder\Core\Enums\CompanyClassification;
 use Feeder\Core\Enums\CompanyStatus;
 use Feeder\Core\Enums\PortalCode;
 use Feeder\Core\Enums\UserStatus;
@@ -128,11 +129,61 @@ class AdminResellerListTest extends TestCase
         }
     }
 
+    public function test_new_company_defaults_to_full_time_classification(): void
+    {
+        $reseller = $this->makeActiveReseller(['lk']);
+
+        $this->assertSame(
+            CompanyClassification::FULL_TIME,
+            $reseller->company->fresh()->company_classification
+        );
+    }
+
+    public function test_reseller_list_filter_by_classification_narrows_results(): void
+    {
+        $fullTime = $this->makeActiveReseller(['lk'], CompanyClassification::FULL_TIME);
+        $partTime = $this->makeActiveReseller(['lk'], CompanyClassification::PART_TIME);
+
+        $this->actingAs($this->makeAdmin())
+            ->get(route('resellers.index', [
+                'company_classification' => CompanyClassification::PART_TIME->value,
+            ]))
+            ->assertOk()
+            ->assertSee($partTime->company->name, false)
+            ->assertDontSee($fullTime->company->name, false);
+    }
+
+    public function test_reseller_list_omitting_classification_filter_preserves_all_results(): void
+    {
+        $fullTime = $this->makeActiveReseller(['lk'], CompanyClassification::FULL_TIME);
+        $partTime = $this->makeActiveReseller(['lk'], CompanyClassification::PART_TIME);
+
+        $this->actingAs($this->makeAdmin())
+            ->get(route('resellers.index'))
+            ->assertOk()
+            ->assertSee($fullTime->company->name, false)
+            ->assertSee($partTime->company->name, false);
+    }
+
+    public function test_invalid_classification_filter_does_not_remove_records(): void
+    {
+        $reseller = $this->makeActiveReseller(['lk'], CompanyClassification::FULL_TIME);
+
+        $this->actingAs($this->makeAdmin())
+            ->get(route('resellers.index', [
+                'company_classification' => 'NOT_A_REAL_VALUE',
+            ]))
+            ->assertOk()
+            ->assertSee($reseller->company->name, false);
+    }
+
     /**
      * @param  list<string>  $marketCodes
      */
-    private function makeActiveReseller(array $marketCodes): User
-    {
+    private function makeActiveReseller(
+        array $marketCodes,
+        CompanyClassification $classification = CompanyClassification::FULL_TIME,
+    ): User {
         $portal = $this->ensurePortal(PortalCode::RESELLER, 'Reseller Portal');
 
         $company = Company::query()->create([
@@ -142,6 +193,7 @@ class AdminResellerListTest extends TestCase
             'email' => 'reseller-'.Str::lower(Str::random(6)).'@feeder.local',
             'phone' => '078'.random_int(1000000, 9999999),
             'status' => CompanyStatus::ACTIVE->value,
+            'company_classification' => $classification->value,
         ]);
 
         if ($marketCodes !== []) {

@@ -5,6 +5,7 @@ namespace Tests\Feature\Reseller;
 use App\Models\User;
 use App\Services\Reseller\ResellerApprovalService;
 use Feeder\Core\Authorization\Services\PermissionService;
+use Feeder\Core\Enums\CompanyClassification;
 use Feeder\Core\Enums\CompanyStatus;
 use Feeder\Core\Enums\PortalCode;
 use Feeder\Core\Enums\UserStatus;
@@ -67,7 +68,7 @@ class ResellerApprovalMarketTest extends TestCase
 
         $this->actingAs($this->makeAdmin())
             ->post(route('resellers.approve', $reseller), [])
-            ->assertSessionHasErrors(['home_country_id', 'allowed_market_ids']);
+            ->assertSessionHasErrors(['home_country_id', 'allowed_market_ids', 'company_classification']);
     }
 
     public function test_approved_reseller_receives_home_country_and_market_access_atomically(): void
@@ -80,7 +81,13 @@ class ResellerApprovalMarketTest extends TestCase
             $this->marketByCode('my')->uuid,
         ];
 
-        $service->approve($reseller, $homeCountry->uuid, $markets);
+        $service->approve(
+            $reseller,
+            $homeCountry->uuid,
+            $markets,
+            null,
+            CompanyClassification::PART_TIME
+        );
 
         $reseller->refresh();
         $company = $reseller->company->fresh(['homeCountry', 'allowedMarkets']);
@@ -89,6 +96,7 @@ class ResellerApprovalMarketTest extends TestCase
         $this->assertSame(CompanyStatus::ACTIVE, $company->status);
         $this->assertSame($homeCountry->id, $company->home_country_id);
         $this->assertCount(2, $company->allowedMarkets);
+        $this->assertSame(CompanyClassification::PART_TIME, $company->company_classification);
     }
 
     public function test_inactive_market_cannot_be_assigned_during_approval(): void
@@ -101,7 +109,9 @@ class ResellerApprovalMarketTest extends TestCase
         $service->approve(
             $reseller,
             $this->countryByIso('LK')->uuid,
-            [$this->marketByCode('th')->uuid]
+            [$this->marketByCode('th')->uuid],
+            null,
+            CompanyClassification::FULL_TIME
         );
     }
 
@@ -111,7 +121,13 @@ class ResellerApprovalMarketTest extends TestCase
         $reseller = $this->makePendingReseller();
 
         try {
-            $service->approve($reseller, $this->countryByIso('LK')->uuid, []);
+            $service->approve(
+                $reseller,
+                $this->countryByIso('LK')->uuid,
+                [],
+                null,
+                CompanyClassification::FULL_TIME
+            );
         } catch (ValidationException) {
             // expected
         }

@@ -1037,7 +1037,191 @@
 
 
 
-                <h5 class="mb-3">8. Courier Service Fixed Charges (Reseller Settlement)</h5>
+                <h5 class="mb-3">8. Reseller Monthly Order Target &amp; Fine</h5>
+
+                <p class="text-muted fs-14">
+
+                    Monthly eligible-order target and fine for courier-confirmed Delivered orders.
+
+                    Amounts are native to each market currency. LKR defaults to 1,000 orders / 10,000.00 fine with
+
+                    enforcement enabled. Leave other markets blank until configured. Changing these values does not
+
+                    rewrite existing monthly obligations — target and fine are snapshotted when an obligation is created.
+
+                    Resellers receive a three-complete-month grace period from company registration before enforcement.
+
+                </p>
+
+
+
+                <div class="table-responsive mb-4">
+
+                    <table class="table align-middle">
+
+                        <thead>
+
+                            <tr>
+
+                                <th>Market</th>
+
+                                <th>Currency</th>
+
+                                <th style="min-width: 160px;">Monthly Target</th>
+
+                                <th style="min-width: 180px;">Fine Amount</th>
+
+                                <th style="min-width: 140px;">Enforcement</th>
+
+                            </tr>
+
+                        </thead>
+
+                        <tbody>
+
+                            @foreach ($markets as $market)
+
+                                @php
+
+                                    $currencyIso = CurrencyDisplay::inputLabel($market->currency);
+
+                                    $monthlyConfig = $marketMonthlyOrderTargets[$market->uuid] ?? [];
+
+                                    $targetValue = old(
+
+                                        'market_monthly_order_targets.' . $market->uuid . '.target',
+
+                                        $monthlyConfig['target'] ?? ''
+
+                                    );
+
+                                    $fineValue = old(
+
+                                        'market_monthly_order_targets.' . $market->uuid . '.fine',
+
+                                        $monthlyConfig['fine'] ?? ''
+
+                                    );
+
+                                    $enforcementValue = old(
+
+                                        'market_monthly_order_targets.' . $market->uuid . '.enforcement_enabled',
+
+                                        isset($monthlyConfig['enforcement_enabled'])
+
+                                            ? ((bool) $monthlyConfig['enforcement_enabled'] ? '1' : '0')
+
+                                            : ''
+
+                                    );
+
+                                @endphp
+
+                                <tr>
+
+                                    <td>
+
+                                        <div class="fw-medium">{{ $market->name }}</div>
+
+                                        <small class="text-muted text-uppercase">{{ $market->code }}</small>
+
+                                    </td>
+
+                                    <td>{{ CurrencyDisplay::formatCurrencyDescriptor($market->currency) }}</td>
+
+                                    <td>
+
+                                        <input
+
+                                            type="number"
+
+                                            min="0"
+
+                                            step="1"
+
+                                            class="form-control"
+
+                                            name="market_monthly_order_targets[{{ $market->uuid }}][target]"
+
+                                            value="{{ $targetValue }}"
+
+                                            placeholder="Not configured"
+
+                                            @cannot('settings.financial.update') readonly @endcannot
+
+                                        >
+
+                                    </td>
+
+                                    <td>
+
+                                        <div class="input-group">
+
+                                            <span class="input-group-text">{{ $currencyIso }}</span>
+
+                                            <input
+
+                                                type="number"
+
+                                                min="0"
+
+                                                step="0.01"
+
+                                                class="form-control"
+
+                                                name="market_monthly_order_targets[{{ $market->uuid }}][fine]"
+
+                                                value="{{ $fineValue }}"
+
+                                                placeholder="Not configured"
+
+                                                @cannot('settings.financial.update') readonly @endcannot
+
+                                            >
+
+                                        </div>
+
+                                    </td>
+
+                                    <td>
+
+                                        <select
+
+                                            class="form-select"
+
+                                            name="market_monthly_order_targets[{{ $market->uuid }}][enforcement_enabled]"
+
+                                            @cannot('settings.financial.update') disabled @endcannot
+
+                                        >
+
+                                            <option value="" @selected($enforcementValue === '' || $enforcementValue === null)>Not configured</option>
+
+                                            <option value="1" @selected((string) $enforcementValue === '1')>Enabled</option>
+
+                                            <option value="0" @selected((string) $enforcementValue === '0')>Disabled</option>
+
+                                        </select>
+
+                                    </td>
+
+                                </tr>
+
+                            @endforeach
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+
+
+                <hr class="my-4">
+
+
+
+                <h5 class="mb-3">9. Courier Service Fixed Charges (Reseller Settlement)</h5>
 
                 <p class="text-muted fs-14">
 

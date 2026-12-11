@@ -16,10 +16,12 @@ use App\Http\Controllers\Product\ProductCategoryController;
 use App\Http\Controllers\Product\ProductController;
 use App\Http\Controllers\Reseller\ResellerApprovalController;
 use App\Http\Controllers\Reseller\ResellerBulkMarketController;
+use App\Http\Controllers\Reseller\ResellerClassificationController;
 use App\Http\Controllers\Reseller\ResellerController;
 use App\Http\Controllers\Reseller\ResellerFinancialController;
 use App\Http\Controllers\Reseller\ResellerIntroducerBonusExceptionController;
 use App\Http\Controllers\Reseller\ResellerMarketAccessController;
+use App\Http\Controllers\Reseller\ResellerMonthlyOrderTargetController;
 use App\Http\Controllers\Reseller\ResellerSupplierAssignmentController;
 use App\Http\Controllers\Settings\FinancialSettingsController;
 use App\Http\Controllers\Settlement\IntroducerBonusMonthlyGenerationController;
@@ -32,16 +34,24 @@ use App\Http\Controllers\Settlement\SupplierDailySettlementGenerationController;
 use App\Http\Controllers\Settlement\SupplierSettlementController;
 use App\Http\Controllers\Stock\StockController;
 use App\Http\Controllers\Supplier\SupplierApprovalController;
+use App\Http\Controllers\Supplier\SupplierClassificationController;
 use App\Http\Controllers\Supplier\SupplierController;
 use App\Http\Controllers\Supplier\SupplierCourierAccountController;
 use App\Http\Controllers\Supplier\SupplierTypeController;
 use App\Http\Controllers\Team\TeamTreeController;
 use App\Http\Controllers\Testing\SupplierBarcodeTestSheetController;
+use App\Http\Controllers\Courier\CourierUserController;
+use App\Http\Controllers\CourierTicket\CourierTicketController;
+use App\Http\Controllers\Employee\EmployeeUiController;
 use Illuminate\Support\Facades\Route;
 
 require __DIR__.'/auth.php';
 
-Route::middleware('auth')->group(function () {
+Route::middleware(['auth', 'portal.account.accessible:ADMIN'])->group(function () {
+    Route::get('/no-access', function () {
+        return view('pages.auth.no-access');
+    })->name('portal.no-access');
+
     Route::get('/dashboard', function () {
         return view('pages.main.dashboard');
     })
@@ -109,9 +119,21 @@ Route::middleware('auth')->group(function () {
                 ->middleware('permission:resellers.financial.update')
                 ->name('financial.base-non-delivery-fine.update');
 
+            Route::post('/{user}/monthly-target-receipts/{receipt}/approve', [ResellerMonthlyOrderTargetController::class, 'approveReceipt'])
+                ->middleware('permission:resellers.monthly_target_fine.review')
+                ->name('monthly-target-receipts.approve');
+
+            Route::post('/{user}/monthly-target-receipts/{receipt}/reject', [ResellerMonthlyOrderTargetController::class, 'rejectReceipt'])
+                ->middleware('permission:resellers.monthly_target_fine.review')
+                ->name('monthly-target-receipts.reject');
+
             Route::put('/{user}/markets', [ResellerMarketAccessController::class, 'update'])
                 ->middleware('permission:resellers.markets.update')
                 ->name('markets.update');
+
+            Route::put('/{user}/company-classification', [ResellerClassificationController::class, 'update'])
+                ->middleware('permission:resellers.approve')
+                ->name('company-classification.update');
 
             Route::delete('/{user}/financial/service-charge', [ResellerFinancialController::class, 'clearServiceCharge'])
                 ->middleware('permission:resellers.financial.update')
@@ -266,6 +288,10 @@ Route::middleware('auth')->group(function () {
             Route::put('/{user}/supplier-type', [SupplierTypeController::class, 'update'])
                 ->middleware('permission:suppliers.approve')
                 ->name('supplier-type.update');
+
+            Route::put('/{user}/company-classification', [SupplierClassificationController::class, 'update'])
+                ->middleware('permission:suppliers.approve')
+                ->name('company-classification.update');
 
             Route::post('/{user}/approve', [SupplierApprovalController::class, 'approve'])
                 ->middleware('permission:suppliers.approve')
@@ -760,4 +786,125 @@ Route::middleware('auth')->group(function () {
             Route::get('/nodes/{user}/path', [TeamTreeController::class, 'path'])
                 ->name('team.structure.path');
         });
+
+    Route::prefix('employees')->group(function () {
+        Route::get('/', [EmployeeUiController::class, 'index'])
+            ->middleware('permission:employees.view')
+            ->name('ui.employees.index');
+
+        Route::get('/create', [EmployeeUiController::class, 'create'])
+            ->middleware('permission:employees.create')
+            ->name('ui.employees.create');
+
+        Route::post('/', [EmployeeUiController::class, 'store'])
+            ->middleware('permission:employees.create')
+            ->name('ui.employees.store');
+
+        Route::get('/{employee}', [EmployeeUiController::class, 'show'])
+            ->middleware('permission:employees.view')
+            ->where('employee', '[A-Za-z0-9-]+')
+            ->name('ui.employees.show');
+
+        Route::get('/{employee}/edit', [EmployeeUiController::class, 'edit'])
+            ->middleware('permission:employees.update')
+            ->where('employee', '[A-Za-z0-9-]+')
+            ->name('ui.employees.edit');
+
+        Route::match(['put', 'patch'], '/{employee}', [EmployeeUiController::class, 'update'])
+            ->middleware('permission:employees.update')
+            ->where('employee', '[A-Za-z0-9-]+')
+            ->name('ui.employees.update');
+
+        Route::post('/{employee}/activate', [EmployeeUiController::class, 'activate'])
+            ->middleware('permission:employees.activate')
+            ->where('employee', '[A-Za-z0-9-]+')
+            ->name('ui.employees.activate');
+
+        Route::post('/{employee}/deactivate', [EmployeeUiController::class, 'deactivate'])
+            ->middleware('permission:employees.deactivate')
+            ->where('employee', '[A-Za-z0-9-]+')
+            ->name('ui.employees.deactivate');
+
+        Route::post('/{employee}/permissions', [EmployeeUiController::class, 'updatePermissions'])
+            ->middleware('permission:employees.permissions.update')
+            ->where('employee', '[A-Za-z0-9-]+')
+            ->name('ui.employees.permissions.update');
+    });
+
+    // Courier User Management (Admin only)
+    Route::prefix('courier-users')->group(function () {
+        Route::get('/', [CourierUserController::class, 'index'])
+            ->middleware('permission:courier_users.view')
+            ->name('ui.courier-users.index');
+
+        Route::get('/create', [CourierUserController::class, 'create'])
+            ->middleware('permission:courier_users.create')
+            ->name('ui.courier-users.create');
+
+        Route::post('/', [CourierUserController::class, 'store'])
+            ->middleware('permission:courier_users.create')
+            ->name('ui.courier-users.store');
+
+        Route::get('/{courierUser}/edit', [CourierUserController::class, 'edit'])
+            ->middleware('permission:courier_users.update')
+            ->where('courierUser', '[A-Za-z0-9-]+')
+            ->name('ui.courier-users.edit');
+
+        Route::match(['put', 'patch'], '/{courierUser}', [CourierUserController::class, 'update'])
+            ->middleware('permission:courier_users.update')
+            ->where('courierUser', '[A-Za-z0-9-]+')
+            ->name('ui.courier-users.update');
+
+        Route::post('/{courierUser}/activate', [CourierUserController::class, 'activate'])
+            ->middleware('permission:courier_users.activate')
+            ->where('courierUser', '[A-Za-z0-9-]+')
+            ->name('ui.courier-users.activate');
+
+        Route::post('/{courierUser}/deactivate', [CourierUserController::class, 'deactivate'])
+            ->middleware('permission:courier_users.deactivate')
+            ->where('courierUser', '[A-Za-z0-9-]+')
+            ->name('ui.courier-users.deactivate');
+
+        Route::post('/{courierUser}/reset-password', [CourierUserController::class, 'resetPassword'])
+            ->middleware('permission:courier_users.update')
+            ->where('courierUser', '[A-Za-z0-9-]+')
+            ->name('ui.courier-users.reset-password');
+    });
+
+    // Courier Tickets Dashboard & Investigation
+    Route::prefix('courier-tickets')->name('courier-tickets.')->group(function () {
+        Route::get('/', [CourierTicketController::class, 'index'])
+            ->middleware('permission:courier_tickets.view|courier_tickets.admin.view')
+            ->name('index');
+
+        Route::get('/{ticket}', [CourierTicketController::class, 'show'])
+            ->middleware('permission:courier_tickets.view|courier_tickets.admin.view')
+            ->where('ticket', '[A-Za-z0-9-]+')
+            ->name('show');
+
+        Route::post('/{ticket}/start-investigation', [CourierTicketController::class, 'startInvestigation'])
+            ->middleware('permission:courier_tickets.update')
+            ->where('ticket', '[A-Za-z0-9-]+')
+            ->name('start-investigation');
+
+        Route::post('/{ticket}/comments', [CourierTicketController::class, 'storeComment'])
+            ->middleware('permission:courier_tickets.update')
+            ->where('ticket', '[A-Za-z0-9-]+')
+            ->name('comments.store');
+
+        Route::post('/{ticket}/propose-resolution', [CourierTicketController::class, 'proposeResolution'])
+            ->middleware('permission:courier_tickets.resolve')
+            ->where('ticket', '[A-Za-z0-9-]+')
+            ->name('propose-resolution');
+
+        Route::post('/{ticket}/admin-close', [CourierTicketController::class, 'adminClose'])
+            ->middleware('permission:courier_tickets.admin.close')
+            ->where('ticket', '[A-Za-z0-9-]+')
+            ->name('admin-close');
+
+        Route::get('/{ticket}/attachments/{attachment}', [CourierTicketController::class, 'showAttachment'])
+            ->middleware('permission:courier_tickets.view|courier_tickets.admin.view')
+            ->where(['ticket' => '[A-Za-z0-9-]+', 'attachment' => '[A-Za-z0-9-]+'])
+            ->name('attachments.show');
+    });
 });

@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Reseller;
 
+use Feeder\Core\Enums\CompanyClassification;
 use Feeder\Core\Enums\UserStatus;
 use Feeder\Core\Models\User;
 use Illuminate\Foundation\Http\FormRequest;
@@ -32,6 +33,10 @@ class ApproveResellerRequest extends FormRequest
                     'string',
                     Rule::exists('markets', 'uuid')->where(fn ($query) => $query->where('is_active', true)),
                 ],
+                'company_classification' => [
+                    'required',
+                    Rule::enum(CompanyClassification::class),
+                ],
             ];
         }
 
@@ -46,6 +51,8 @@ class ApproveResellerRequest extends FormRequest
             'allowed_market_ids.required' => 'At least one allowed market is required.',
             'allowed_market_ids.min' => 'At least one allowed market is required.',
             'allowed_market_ids.*.exists' => 'One or more selected markets are invalid or inactive.',
+            'company_classification.required' => 'Company classification is required.',
+            'company_classification.enum' => 'The selected company classification is invalid.',
         ];
     }
 }

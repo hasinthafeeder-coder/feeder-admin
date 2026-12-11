@@ -8,6 +8,7 @@ use App\Http\Requests\Supplier\ApproveSupplierRequest;
 use App\Http\Requests\Supplier\RejectSupplierRequest;
 use App\Http\Requests\Supplier\SuspendSupplierRequest;
 use App\Services\Supplier\SupplierApprovalService;
+use Feeder\Core\Enums\CompanyClassification;
 use Feeder\Core\Enums\SupplierType;
 use Feeder\Core\Enums\UserStatus;
 use Feeder\Core\Models\User;
@@ -23,7 +24,11 @@ class SupplierApprovalController extends Controller
             ? SupplierType::from($request->validated('supplier_type'))
             : null;
 
-        $this->approvalService->approve($user, $supplierType);
+        $classification = $user->status === UserStatus::PENDING
+            ? CompanyClassification::from($request->validated('company_classification'))
+            : null;
+
+        $this->approvalService->approve($user, $supplierType, $classification);
 
         return redirect()->back()->with('success', 'Supplier approved successfully.');
     }

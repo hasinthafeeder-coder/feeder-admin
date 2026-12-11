@@ -3,6 +3,7 @@
 namespace Tests\Feature\Reseller;
 
 use App\Services\Reseller\ResellerApprovalService;
+use Feeder\Core\Enums\CompanyClassification;
 use Feeder\Core\Enums\CompanyStatus;
 use Feeder\Core\Enums\PortalCode;
 use Feeder\Core\Enums\UserStatus;
@@ -49,7 +50,9 @@ class ResellerApprovalRoleTest extends TestCase
         app(ResellerApprovalService::class)->approve(
             $reseller,
             $this->countryByIso('LK')->uuid,
-            [$this->marketByCode('lk')->uuid]
+            [$this->marketByCode('lk')->uuid],
+            null,
+            CompanyClassification::FULL_TIME
         );
 
         $reseller->refresh();
@@ -57,6 +60,10 @@ class ResellerApprovalRoleTest extends TestCase
         $this->assertSame($ownerRole->id, $reseller->role_id);
         $this->assertSame(UserStatus::ACTIVE, $reseller->status);
         $this->assertSame(CompanyStatus::ACTIVE, $reseller->company->fresh()->status);
+        $this->assertSame(
+            CompanyClassification::FULL_TIME,
+            $reseller->company->fresh()->company_classification
+        );
     }
 
     public function test_suspended_reseller_reactivation_does_not_require_market_fields(): void
@@ -89,7 +96,9 @@ class ResellerApprovalRoleTest extends TestCase
             app(ResellerApprovalService::class)->approve(
                 $reseller,
                 $this->countryByIso('LK')->uuid,
-                [$this->marketByCode('lk')->uuid]
+                [$this->marketByCode('lk')->uuid],
+                null,
+                CompanyClassification::FULL_TIME
             );
             $this->fail('Expected reseller approval to fail when owner role is missing.');
         } catch (ValidationException) {

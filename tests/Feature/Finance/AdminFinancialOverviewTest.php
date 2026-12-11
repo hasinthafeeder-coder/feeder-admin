@@ -140,11 +140,16 @@ class AdminFinancialOverviewTest extends TestCase
 
         $matches = [];
         $mainItems = null;
+        $overviewItems = null;
         $settingsTitles = null;
 
         foreach (AdminMenu::build()->getSections() as $section) {
             if ($section->getTitle() === 'MAIN') {
                 $mainItems = $section->getItems();
+            }
+
+            if ($section->getTitle() === 'OVERVIEW') {
+                $overviewItems = $section->getItems();
             }
 
             if ($section->getTitle() === 'SETTINGS') {
@@ -162,18 +167,19 @@ class AdminFinancialOverviewTest extends TestCase
         }
 
         $this->assertNotNull($mainItems);
+        $this->assertNotNull($overviewItems);
         $this->assertNotNull($settingsTitles);
         $this->assertCount(1, $matches);
-        $this->assertSame('MAIN', $matches[0][0]);
+        $this->assertSame('OVERVIEW', $matches[0][0]);
         $this->assertSame('Dashboard', $mainItems[0]->getTitle());
         $this->assertSame('dashboard', $mainItems[0]->getRoute());
-        $this->assertSame('Financial Overview', $mainItems[1]->getTitle());
+        $this->assertSame('Financial Overview', $overviewItems[0]->getTitle());
 
         $item = $matches[0][1];
         $this->assertSame('finance.overview', $item->getRoute());
         $this->assertSame(AdminFinancialOverviewService::PERMISSION_VIEW, $item->getPermission());
         $this->assertSame('monitoring', $item->getIcon());
-        $this->assertSame(['Financial Settings', 'Expenses'], $settingsTitles);
+        $this->assertSame(['Financial Settings'], $settingsTitles);
 
         $admin = $this->makeUser(UserType::SUPER_ADMIN);
         $this->allowPermissions(['dashboard.view']);

@@ -4,6 +4,7 @@ namespace Tests\Feature\Supplier;
 
 use App\Services\Supplier\SupplierService;
 use Feeder\Core\Authorization\Services\PermissionService;
+use Feeder\Core\Enums\CompanyClassification;
 use Feeder\Core\Enums\CompanyStatus;
 use Feeder\Core\Enums\PortalCode;
 use Feeder\Core\Enums\SupplierType;
@@ -113,8 +114,37 @@ class AdminSupplierListTest extends TestCase
         $response->assertSee('Standard Supplier', false);
     }
 
-    private function makeActiveSupplier(?string $marketCode, SupplierType $supplierType = SupplierType::STANDARD): User
+    public function test_supplier_list_filter_by_classification_narrows_results(): void
     {
+        $fullTime = $this->makeActiveSupplier('lk', SupplierType::STANDARD, CompanyClassification::FULL_TIME);
+        $partTime = $this->makeActiveSupplier('lk', SupplierType::STANDARD, CompanyClassification::PART_TIME);
+
+        $this->actingAs($this->makeAdmin())
+            ->get(route('suppliers.index', [
+                'company_classification' => CompanyClassification::PART_TIME->value,
+            ]))
+            ->assertOk()
+            ->assertSee($partTime->company->name, false)
+            ->assertDontSee($fullTime->company->name, false);
+    }
+
+    public function test_supplier_list_omitting_classification_filter_preserves_all_results(): void
+    {
+        $fullTime = $this->makeActiveSupplier('lk', SupplierType::STANDARD, CompanyClassification::FULL_TIME);
+        $partTime = $this->makeActiveSupplier('lk', SupplierType::STANDARD, CompanyClassification::PART_TIME);
+
+        $this->actingAs($this->makeAdmin())
+            ->get(route('suppliers.index'))
+            ->assertOk()
+            ->assertSee($fullTime->company->name, false)
+            ->assertSee($partTime->company->name, false);
+    }
+
+    private function makeActiveSupplier(
+        ?string $marketCode,
+        SupplierType $supplierType = SupplierType::STANDARD,
+        CompanyClassification $classification = CompanyClassification::FULL_TIME,
+    ): User {
         $portal = $this->ensurePortal(PortalCode::SUPPLIER, 'Supplier Portal');
 
         $company = Company::query()->create([
@@ -125,6 +155,7 @@ class AdminSupplierListTest extends TestCase
             'phone' => '077'.random_int(1000000, 9999999),
             'status' => CompanyStatus::ACTIVE->value,
             'supplier_type' => $supplierType->value,
+            'company_classification' => $classification->value,
         ]);
 
         if ($marketCode !== null) {

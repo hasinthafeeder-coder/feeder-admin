@@ -2,11 +2,13 @@
 
 namespace App\Services\Reseller;
 
+use Feeder\Core\Enums\CompanyClassification;
 use Feeder\Core\Enums\PortalCode;
 use Feeder\Core\Enums\UserStatus;
 use Feeder\Core\Enums\UserType;
 use Feeder\Core\Models\User;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Validation\ValidationException;
 
 class ResellerService
 {
@@ -30,6 +32,8 @@ class ResellerService
 
     private function getListByStatus(UserStatus $status): LengthAwarePaginator
     {
+        $classification = CompanyClassification::tryFrom((string) request('company_classification', ''));
+
         return User::query()
             ->with([
                 'profile',
@@ -59,6 +63,11 @@ class ResellerService
                         });
                 });
             })
+            ->when($classification !== null, function ($query) use ($classification) {
+                $query->whereHas('company', function ($company) use ($classification) {
+                    $company->where('company_classification', $classification->value);
+                });
+            })
             ->latest()
             ->paginate(15)
             ->withQueryString();
@@ -81,6 +90,21 @@ class ResellerService
             'parentReseller.parent.profile',
             'parentReseller.parent.company',
             'introducerBonusTargetExceptionUpdatedBy',
+        ]);
+    }
+
+    public function updateCompanyClassification(User $user, CompanyClassification $classification): void
+    {
+        $user->loadMissing('company.portal');
+
+        if (! $user->isReseller() || ! $user->company) {
+            throw ValidationException::withMessages([
+                'company_classification' => 'Reseller company could not be found.',
+            ]);
+        }
+
+        $user->company->update([
+            'company_classification' => $classification->value,
         ]);
     }
 }

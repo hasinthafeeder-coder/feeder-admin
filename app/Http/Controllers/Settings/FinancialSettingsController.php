@@ -10,6 +10,7 @@ use Feeder\Core\Services\MarketDefaultCompanyCommissionService;
 use Feeder\Core\Services\MarketService;
 use Feeder\Core\Services\Order\AfterHoursDeterminationService;
 use Feeder\Core\Services\ResellerServiceChargeService;
+use Feeder\Core\Services\MonthlyOrderTarget\ResellerMonthlyOrderTargetSettingsService;
 use Feeder\Core\Services\Settlement\ResellerNonDeliveryFineSettingsService;
 use Feeder\Core\Services\Settlement\ResellerSettlementTransferFeeSettingsService;
 use Feeder\Core\Services\Settlement\SupplierSettlementTransferFeeSettingsService;
@@ -29,6 +30,7 @@ class FinancialSettingsController extends Controller
         protected ResellerSettlementTransferFeeSettingsService $transferFeeSettings,
         protected SupplierSettlementTransferFeeSettingsService $supplierTransferFeeSettings,
         protected AfterHoursDeterminationService $afterHoursDeterminationService,
+        protected ResellerMonthlyOrderTargetSettingsService $monthlyOrderTargetSettings,
     ) {}
 
     public function index(): View
@@ -81,6 +83,10 @@ class FinancialSettingsController extends Controller
             return [$market->uuid => $fee];
         });
 
+        $marketMonthlyOrderTargets = $markets->mapWithKeys(function ($market) {
+            return [$market->uuid => $this->monthlyOrderTargetSettings->getConfig($market)];
+        });
+
         $courierServices = $this->courierFixedChargeService->listServicesForConfiguration();
 
         $courierFixedCharges = $courierServices->mapWithKeys(function (CourierService $service) {
@@ -98,6 +104,7 @@ class FinancialSettingsController extends Controller
             'marketOperatingHours' => $marketOperatingHours,
             'marketTransferFees' => $marketTransferFees,
             'marketSupplierTransferFees' => $marketSupplierTransferFees,
+            'marketMonthlyOrderTargets' => $marketMonthlyOrderTargets,
             'courierServices' => $courierServices,
             'courierFixedCharges' => $courierFixedCharges,
         ]);
@@ -126,6 +133,10 @@ class FinancialSettingsController extends Controller
             'market_reseller_settlement_transfer_fees.*' => ['nullable', 'numeric', 'min:0', 'max:100000000'],
             'market_supplier_settlement_transfer_fees' => ['nullable', 'array'],
             'market_supplier_settlement_transfer_fees.*' => ['nullable', 'numeric', 'min:0', 'max:100000000'],
+            'market_monthly_order_targets' => ['nullable', 'array'],
+            'market_monthly_order_targets.*.target' => ['nullable', 'integer', 'min:0', 'max:100000000'],
+            'market_monthly_order_targets.*.fine' => ['nullable', 'numeric', 'min:0', 'max:100000000'],
+            'market_monthly_order_targets.*.enforcement_enabled' => ['nullable', 'in:0,1'],
             'courier_service_fixed_charges' => ['nullable', 'array'],
             'courier_service_fixed_charges.*' => ['nullable', 'numeric', 'min:0', 'max:100000000'],
         ]);
@@ -244,6 +255,35 @@ class FinancialSettingsController extends Controller
             }
 
             $this->supplierTransferFeeSettings->setFee($market, $amount);
+        }
+
+        foreach ((array) $request->input('market_monthly_order_targets', []) as $marketUuid => $values) {
+            $market = $markets->get($marketUuid);
+
+            if ($market === null || ! is_array($values)) {
+                continue;
+            }
+
+            $target = $values['target'] ?? null;
+            $fine = $values['fine'] ?? null;
+            $enforcement = $values['enforcement_enabled'] ?? null;
+            $allEmpty = ($target === null || $target === '')
+                && ($fine === null || $fine === '')
+                && ($enforcement === null || $enforcement === '');
+            $allFilled = ($target !== null && $target !== '')
+                && ($fine !== null && $fine !== '')
+                && ($enforcement !== null && $enforcement !== '');
+
+            // Partial rows are ignored. Existing obligations keep their snapshots.
+            if ($allEmpty || ! $allFilled) {
+                continue;
+            }
+
+            $this->monthlyOrderTargetSettings->setConfig($market, [
+                'target' => $target,
+                'fine' => $fine,
+                'enforcement_enabled' => $enforcement,
+            ]);
         }
 
         $courierServices = $this->courierFixedChargeService

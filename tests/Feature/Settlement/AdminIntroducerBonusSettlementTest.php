@@ -96,12 +96,13 @@ class AdminIntroducerBonusSettlementTest extends TestCase
         $this->assertSame('settlements.introducer-bonus.batches', $introducer->getRoute());
         $children = $introducer->getChildren();
         $this->assertSame(
-            ['Bonus Generation', 'Bonus Settlements'],
+            ['Bonus Generations', 'Bonus Settlements'],
             array_map(static fn ($child) => $child->getTitle(), $children),
         );
         $this->assertSame('settlements.introducer-bonus.monthly-generation', $children[0]->getRoute());
         $this->assertSame('settlements.introducer-bonus.batches', $children[1]->getRoute());
-        $this->assertSame(['Payment Batches', 'Plus Report', 'Minus Report', 'Daily Generation'], $resellerChildren);
+        $this->assertSame(['Payment Batches', 'Plus Report', 'Minus Report'], $resellerChildren);
+        $this->assertNotContains('Daily Generation', $resellerChildren);
 
         foreach (AdminMenu::build()->getSections() as $section) {
             foreach ($section->getItems() as $item) {

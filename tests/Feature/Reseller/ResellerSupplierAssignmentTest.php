@@ -4,6 +4,7 @@ namespace Tests\Feature\Reseller;
 
 use App\Models\User;
 use Feeder\Core\Authorization\Services\PermissionService;
+use Feeder\Core\Enums\CompanyClassification;
 use Feeder\Core\Enums\CompanyStatus;
 use Feeder\Core\Enums\PortalCode;
 use Feeder\Core\Enums\UserStatus;
@@ -62,6 +63,7 @@ class ResellerSupplierAssignmentTest extends TestCase
         $reseller = $this->makeReseller();
 
         $this->post(route('resellers.suppliers.store', $reseller), [
+            'company_classification' => CompanyClassification::FULL_TIME->value,
             'supplier' => 'all',
         ])->assertRedirect(route('login', absolute: false));
     }
@@ -76,6 +78,7 @@ class ResellerSupplierAssignmentTest extends TestCase
 
         $this->actingAs($admin)
             ->post(route('resellers.suppliers.store', $reseller), [
+                'company_classification' => CompanyClassification::FULL_TIME->value,
                 'supplier' => $supplier->uuid,
             ])
             ->assertForbidden();
@@ -114,7 +117,10 @@ class ResellerSupplierAssignmentTest extends TestCase
         ]);
 
         $response = $this->actingAs($this->makeAdmin())
-            ->get(route('resellers.show', $reseller));
+            ->get(route('resellers.show', [
+                'user' => $reseller,
+                'company_classification' => CompanyClassification::FULL_TIME->value,
+            ]));
 
         $response->assertOk();
         $response->assertSee('Available Supplies');
@@ -130,6 +136,20 @@ class ResellerSupplierAssignmentTest extends TestCase
         );
     }
 
+    public function test_profile_hides_assignable_suppliers_until_classification_selected(): void
+    {
+        $this->allowPermissions(['resellers.view', 'resellers.suppliers.assign']);
+
+        $reseller = $this->makeReseller();
+        $available = $this->makeSupplier('Hidden Until Classification Co');
+
+        $response = $this->actingAs($this->makeAdmin())
+            ->get(route('resellers.show', $reseller));
+
+        $response->assertOk();
+        $response->assertDontSee('value="'.$available->uuid.'"', false);
+    }
+
     public function test_admin_can_assign_a_single_supplier(): void
     {
         $this->allowPermissions(['resellers.view', 'resellers.suppliers.assign']);
@@ -140,9 +160,13 @@ class ResellerSupplierAssignmentTest extends TestCase
 
         $this->actingAs($admin)
             ->post(route('resellers.suppliers.store', $reseller), [
+                'company_classification' => CompanyClassification::FULL_TIME->value,
                 'supplier' => $supplier->uuid,
             ])
-            ->assertRedirect(route('resellers.show', $reseller))
+            ->assertRedirect(route('resellers.show', [
+                'user' => $reseller,
+                'company_classification' => CompanyClassification::FULL_TIME->value,
+            ]))
             ->assertSessionHas('success', 'Supplier assigned successfully.');
 
         $this->assertDatabaseHas('reseller_supplier_assignments', [
@@ -152,10 +176,104 @@ class ResellerSupplierAssignmentTest extends TestCase
         ]);
 
         $this->actingAs($admin)
-            ->get(route('resellers.show', $reseller))
+            ->get(route('resellers.show', [
+                'user' => $reseller,
+                'company_classification' => CompanyClassification::FULL_TIME->value,
+            ]))
             ->assertOk()
             ->assertSee('Single Assign Co')
             ->assertDontSee('value="'.$supplier->uuid.'"', false);
+    }
+
+    public function test_assignment_requires_matching_classification(): void
+    {
+        $this->allowPermissions(['resellers.view', 'resellers.suppliers.assign']);
+
+        $admin = $this->makeAdmin();
+        $reseller = $this->makeReseller();
+        $supplier = $this->makeSupplier('Part Time Only Co', UserStatus::ACTIVE, CompanyClassification::PART_TIME);
+
+        $this->actingAs($admin)
+            ->from(route('resellers.show', [
+                'user' => $reseller,
+                'company_classification' => CompanyClassification::FULL_TIME->value,
+            ]))
+            ->post(route('resellers.suppliers.store', $reseller), [
+                'company_classification' => CompanyClassification::FULL_TIME->value,
+                'supplier' => $supplier->uuid,
+            ])
+            ->assertRedirect(route('resellers.show', [
+                'user' => $reseller,
+                'company_classification' => CompanyClassification::FULL_TIME->value,
+            ]))
+            ->assertSessionHasErrors('supplier');
+
+        $this->assertDatabaseMissing('reseller_supplier_assignments', [
+            'reseller_id' => $reseller->id,
+            'supplier_id' => $supplier->id,
+        ]);
+    }
+
+    public function test_assign_all_respects_selected_classification(): void
+    {
+        $this->allowPermissions(['resellers.view', 'resellers.suppliers.assign']);
+
+        $admin = $this->makeAdmin();
+        $reseller = $this->makeReseller();
+        $fullTime = $this->makeSupplier('Assign All Full Time Co', UserStatus::ACTIVE, CompanyClassification::FULL_TIME);
+        $partTime = $this->makeSupplier('Assign All Part Time Co', UserStatus::ACTIVE, CompanyClassification::PART_TIME);
+
+        $this->actingAs($admin)
+            ->post(route('resellers.suppliers.store', $reseller), [
+                'company_classification' => CompanyClassification::PART_TIME->value,
+                'supplier' => 'all',
+            ])
+            ->assertRedirect(route('resellers.show', [
+                'user' => $reseller,
+                'company_classification' => CompanyClassification::PART_TIME->value,
+            ]))
+            ->assertSessionHas('success');
+
+        $this->assertDatabaseHas('reseller_supplier_assignments', [
+            'reseller_id' => $reseller->id,
+            'supplier_id' => $partTime->id,
+        ]);
+        $this->assertDatabaseMissing('reseller_supplier_assignments', [
+            'reseller_id' => $reseller->id,
+            'supplier_id' => $fullTime->id,
+        ]);
+    }
+
+    public function test_existing_assignment_remains_after_supplier_classification_change(): void
+    {
+        $this->allowPermissions(['resellers.view', 'resellers.suppliers.assign']);
+
+        $admin = $this->makeAdmin();
+        $reseller = $this->makeReseller();
+        $supplier = $this->makeSupplier('Keep Assignment Co', UserStatus::ACTIVE, CompanyClassification::FULL_TIME);
+
+        ResellerSupplierAssignment::query()->create([
+            'reseller_id' => $reseller->id,
+            'supplier_id' => $supplier->id,
+            'assigned_by' => $admin->id,
+        ]);
+
+        $supplier->company->update([
+            'company_classification' => CompanyClassification::PART_TIME->value,
+        ]);
+
+        $this->actingAs($admin)
+            ->get(route('resellers.show', [
+                'user' => $reseller,
+                'company_classification' => CompanyClassification::FULL_TIME->value,
+            ]))
+            ->assertOk()
+            ->assertSee('Keep Assignment Co');
+
+        $this->assertDatabaseHas('reseller_supplier_assignments', [
+            'reseller_id' => $reseller->id,
+            'supplier_id' => $supplier->id,
+        ]);
     }
 
     public function test_duplicate_assignment_is_rejected_at_application_and_database_level(): void
@@ -168,16 +286,27 @@ class ResellerSupplierAssignmentTest extends TestCase
 
         $this->actingAs($admin)
             ->post(route('resellers.suppliers.store', $reseller), [
+                'company_classification' => CompanyClassification::FULL_TIME->value,
                 'supplier' => $supplier->uuid,
             ])
-            ->assertRedirect(route('resellers.show', $reseller));
+            ->assertRedirect(route('resellers.show', [
+                'user' => $reseller,
+                'company_classification' => CompanyClassification::FULL_TIME->value,
+            ]));
 
         $this->actingAs($admin)
-            ->from(route('resellers.show', $reseller))
+            ->from(route('resellers.show', [
+                'user' => $reseller,
+                'company_classification' => CompanyClassification::FULL_TIME->value,
+            ]))
             ->post(route('resellers.suppliers.store', $reseller), [
+                'company_classification' => CompanyClassification::FULL_TIME->value,
                 'supplier' => $supplier->uuid,
             ])
-            ->assertRedirect(route('resellers.show', $reseller))
+            ->assertRedirect(route('resellers.show', [
+                'user' => $reseller,
+                'company_classification' => CompanyClassification::FULL_TIME->value,
+            ]))
             ->assertSessionHasErrors('supplier');
 
         $this->assertSame(1, ResellerSupplierAssignment::query()
@@ -213,9 +342,13 @@ class ResellerSupplierAssignmentTest extends TestCase
 
         $this->actingAs($admin)
             ->post(route('resellers.suppliers.store', $reseller), [
+                'company_classification' => CompanyClassification::FULL_TIME->value,
                 'supplier' => 'all',
             ])
-            ->assertRedirect(route('resellers.show', $reseller))
+            ->assertRedirect(route('resellers.show', [
+                'user' => $reseller,
+                'company_classification' => CompanyClassification::FULL_TIME->value,
+            ]))
             ->assertSessionHas('success');
 
         $assignedCount = ResellerSupplierAssignment::query()
@@ -238,9 +371,13 @@ class ResellerSupplierAssignmentTest extends TestCase
 
         $this->actingAs($admin)
             ->post(route('resellers.suppliers.store', $reseller), [
+                'company_classification' => CompanyClassification::FULL_TIME->value,
                 'supplier' => 'all',
             ])
-            ->assertRedirect(route('resellers.show', $reseller));
+            ->assertRedirect(route('resellers.show', [
+                'user' => $reseller,
+                'company_classification' => CompanyClassification::FULL_TIME->value,
+            ]));
 
         $this->assertSame($assignedCount, ResellerSupplierAssignment::query()
             ->where('reseller_id', $reseller->id)
@@ -287,7 +424,10 @@ class ResellerSupplierAssignmentTest extends TestCase
         ]);
 
         $this->actingAs($admin)
-            ->get(route('resellers.show', $reseller))
+            ->get(route('resellers.show', [
+                'user' => $reseller,
+                'company_classification' => CompanyClassification::FULL_TIME->value,
+            ]))
             ->assertOk()
             ->assertSee('value="'.$supplier->uuid.'"', false)
             ->assertSee('No suppliers assigned.');
@@ -341,14 +481,18 @@ class ResellerSupplierAssignmentTest extends TestCase
         );
     }
 
-    private function makeSupplier(string $companyName, UserStatus $status = UserStatus::ACTIVE): User
-    {
+    private function makeSupplier(
+        string $companyName,
+        UserStatus $status = UserStatus::ACTIVE,
+        CompanyClassification $classification = CompanyClassification::FULL_TIME,
+    ): User {
         return $this->makePortalUser(
             PortalCode::SUPPLIER,
             'Supplier Portal',
             'supplier',
             $companyName,
-            $status
+            $status,
+            $classification
         );
     }
 
@@ -357,7 +501,8 @@ class ResellerSupplierAssignmentTest extends TestCase
         string $portalName,
         string $subdomain,
         string $companyName,
-        UserStatus $status
+        UserStatus $status,
+        CompanyClassification $classification = CompanyClassification::FULL_TIME,
     ): User {
         $portal = Portal::query()->firstOrCreate(
             ['code' => $portalCode->value],
@@ -383,6 +528,7 @@ class ResellerSupplierAssignmentTest extends TestCase
             'status' => $status === UserStatus::ACTIVE
                 ? CompanyStatus::ACTIVE->value
                 : CompanyStatus::PENDING->value,
+            'company_classification' => $classification->value,
         ]);
 
         $user = User::query()->create([

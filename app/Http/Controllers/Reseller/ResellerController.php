@@ -4,11 +4,13 @@ namespace App\Http\Controllers\Reseller;
 
 use App\Http\Controllers\Controller;
 use App\Services\Reseller\ResellerService;
+use Feeder\Core\Enums\CompanyClassification;
 use Feeder\Core\Models\User;
 use Feeder\Core\Services\MarketService;
 use Feeder\Core\Services\Referral\ReferralService;
 use Feeder\Core\Services\ResellerServiceChargeService;
 use Feeder\Core\Services\ResellerSupplierAssignmentService;
+use Feeder\Core\Services\MonthlyOrderTarget\ResellerMonthlyOrderTargetReceiptService;
 use Feeder\Core\Services\Settlement\ResellerNonDeliveryFineSettingsService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\View\View;
@@ -22,6 +24,7 @@ class ResellerController extends Controller
         protected MarketService $marketService,
         protected ResellerServiceChargeService $serviceChargeService,
         protected ResellerNonDeliveryFineSettingsService $nonDeliveryFineSettings,
+        protected ResellerMonthlyOrderTargetReceiptService $monthlyOrderTargetReceipts,
     ) {}
 
     public function index(): View
@@ -43,14 +46,26 @@ class ResellerController extends Controller
         $this->referralService->ensureEligibleResellerHasReferralCode($user);
         $reseller = $this->resellerService->getProfile($user);
 
+        $monthlyTargetObligations = $reseller->company
+            ? $this->monthlyOrderTargetReceipts->obligationsForCompany($reseller->company)
+            : [];
+
+        $assignmentClassification = CompanyClassification::tryFrom(
+            (string) request('company_classification', '')
+        );
+
         return view('pages.reseller.profile', [
             'reseller' => $reseller,
             'assignedSuppliers' => $this->assignmentService->listAssignedSuppliers($reseller),
-            'assignableSuppliers' => $this->assignmentService->listAssignableSuppliers($reseller),
+            'assignableSuppliers' => $assignmentClassification !== null
+                ? $this->assignmentService->listAssignableSuppliers($reseller, $assignmentClassification)
+                : collect(),
+            'assignmentClassification' => $assignmentClassification,
             'activeCountries' => $this->marketService->listActiveCountries(),
             'activeMarkets' => $this->marketService->listActiveMarkets(),
             'resellerServiceCharges' => $this->serviceChargeService->buildResellerProfileContext($reseller),
             'resellerBaseNonDeliveryFines' => $this->nonDeliveryFineSettings->buildResellerProfileContext($reseller),
+            'monthlyTargetObligations' => $monthlyTargetObligations,
         ]);
     }
 

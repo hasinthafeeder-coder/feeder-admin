@@ -2,6 +2,7 @@
 
 namespace App\Services\Supplier;
 
+use Feeder\Core\Enums\CompanyClassification;
 use Feeder\Core\Enums\PortalCode;
 use Feeder\Core\Enums\SupplierType;
 use Feeder\Core\Enums\UserStatus;
@@ -37,6 +38,8 @@ class SupplierService
 
     private function getListByStatus(UserStatus $status): LengthAwarePaginator
     {
+        $classification = CompanyClassification::tryFrom((string) request('company_classification', ''));
+
         return User::query()
             ->with([
                 'profile',
@@ -64,6 +67,11 @@ class SupplierService
                         ->orWhereHas('company', function ($company) use ($search) {
                             $company->where('name', 'like', "%{$search}%");
                         });
+                });
+            })
+            ->when($classification !== null, function ($query) use ($classification) {
+                $query->whereHas('company', function ($company) use ($classification) {
+                    $company->where('company_classification', $classification->value);
                 });
             })
             ->latest()
@@ -101,5 +109,20 @@ class SupplierService
         }
 
         $user->company->update(['supplier_type' => $supplierType->value]);
+    }
+
+    public function updateCompanyClassification(User $user, CompanyClassification $classification): void
+    {
+        $user->loadMissing('company.portal');
+
+        if (! $user->isSupplier() || ! $user->company) {
+            throw ValidationException::withMessages([
+                'company_classification' => 'Supplier company could not be found.',
+            ]);
+        }
+
+        $user->company->update([
+            'company_classification' => $classification->value,
+        ]);
     }
 }

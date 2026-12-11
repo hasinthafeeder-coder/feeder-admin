@@ -3,6 +3,7 @@
 namespace Tests\Feature\Supplier;
 
 use Feeder\Core\Authorization\Services\PermissionService;
+use Feeder\Core\Enums\CompanyClassification;
 use Feeder\Core\Enums\CompanyStatus;
 use Feeder\Core\Enums\PortalCode;
 use Feeder\Core\Enums\SupplierType;
@@ -96,6 +97,38 @@ class SupplierTypeUpdateTest extends TestCase
 
         $response->assertForbidden();
         $this->assertSame(SupplierType::STANDARD, $supplier->company->fresh()->supplier_type);
+    }
+
+    public function test_admin_can_update_supplier_classification_without_changing_supplier_type(): void
+    {
+        $supplier = $this->makeActiveSupplier(SupplierType::PRO);
+
+        $response = $this->actingAs($this->makeAdmin())
+            ->put(route('suppliers.company-classification.update', $supplier), [
+                'company_classification' => CompanyClassification::PART_TIME->value,
+            ]);
+
+        $response->assertRedirect(route('suppliers.show', $supplier));
+        $company = $supplier->company->fresh();
+        $this->assertSame(CompanyClassification::PART_TIME, $company->company_classification);
+        $this->assertSame(SupplierType::PRO, $company->supplier_type);
+    }
+
+    public function test_supplier_classification_update_requires_approve_permission(): void
+    {
+        $this->allowPermissions(['suppliers.view']);
+        $supplier = $this->makeActiveSupplier(SupplierType::STANDARD);
+
+        $response = $this->actingAs($this->makeAdmin())
+            ->put(route('suppliers.company-classification.update', $supplier), [
+                'company_classification' => CompanyClassification::PART_TIME->value,
+            ]);
+
+        $response->assertForbidden();
+        $this->assertSame(
+            CompanyClassification::FULL_TIME,
+            $supplier->company->fresh()->company_classification
+        );
     }
 
     private function makeActiveSupplier(SupplierType $supplierType): User
