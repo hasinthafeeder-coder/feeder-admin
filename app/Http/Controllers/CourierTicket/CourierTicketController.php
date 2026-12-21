@@ -15,7 +15,7 @@ use Feeder\Core\Services\CourierTicket\CourierTicketService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
-use Symfony\Component\HttpFoundation\StreamedResponse;
+use Symfony\Component\HttpFoundation\Response;
 
 class CourierTicketController extends Controller
 {
@@ -166,7 +166,7 @@ class CourierTicketController extends Controller
             ->with('status', 'Ticket administratively closed.');
     }
 
-    public function showAttachment(Request $request, CourierTicket $ticket, CourierTicketAttachment $attachment): StreamedResponse
+    public function showAttachment(Request $request, CourierTicket $ticket, CourierTicketAttachment $attachment): Response
     {
         if (! $this->policy->view($request->user(), $ticket) || (int) $attachment->ticket_id !== (int) $ticket->id) {
             abort(403);

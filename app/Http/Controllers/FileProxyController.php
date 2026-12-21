@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Services\FileServer\FileProxyService;
 use Feeder\Core\Models\User;
+use Feeder\Core\Services\CourierTicket\CourierTicketAttachmentService;
 use Feeder\Core\Services\Expense\CompanyExpenseLedgerService;
 use Feeder\Core\Services\MonthlyOrderTarget\ResellerMonthlyOrderTargetReceiptService;
 use Feeder\Core\Services\Order\OrderPaymentReviewService;
@@ -17,6 +18,7 @@ class FileProxyController extends Controller
         private readonly OrderPaymentReviewService $paymentReviewService,
         private readonly CompanyExpenseLedgerService $expenseLedger,
         private readonly ResellerMonthlyOrderTargetReceiptService $monthlyTargetReceipts,
+        private readonly CourierTicketAttachmentService $courierTicketAttachments,
     ) {}
 
     public function thumbnail(string $uuid, string $size = 'md'): Response
@@ -54,6 +56,7 @@ class FileProxyController extends Controller
 
         if ($actor instanceof User) {
             $this->monthlyTargetReceipts->authorizeFileAccess($actor, $uuid);
+            $this->courierTicketAttachments->authorizeFileAccess($actor, $uuid);
         }
     }
 
