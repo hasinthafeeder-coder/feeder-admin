@@ -300,7 +300,8 @@ class AdminDashboardProfitService
             ->selectRaw('CAST(SUM('.$revenue.') AS CHAR) as total')
             ->selectRaw('COUNT(*) as row_count')
             ->selectRaw('COUNT('.$revenue.') as amount_count')
-            ->groupByRaw($currency);
+            // Grouped by alias: MariaDB does not match the repeated expression under ONLY_FULL_GROUP_BY.
+            ->groupBy('entry_currency');
         FinancialOverviewIncomeAmount::applySingleApprovedBankTransferJoin($base);
 
         $dated = (clone $base)

@@ -159,6 +159,40 @@ class AdminDashboardProfitTest extends TestCase
         $this->assertSame(0, $chart['omitted_remittances']);
     }
 
+    public function test_remittances_are_grouped_by_the_resolved_currency_alias(): void
+    {
+        $market = DB::table('markets')->insertGetId(['code' => 'lk']);
+
+        foreach (['2026-05-10', null] as $businessDate) {
+            $applied = ['applied_at' => '2026-05-10 10:00:00'];
+            $order = ['market_id' => $market, 'currency_code_snapshot' => 'LKR'];
+
+            $this->remit($businessDate, '10.00', '0.00', $applied, $order);
+            $this->remit($businessDate, '20.00', '0.00', ['currency_code' => 'lkr', ...$applied], $order);
+            $this->remit($businessDate, '40.00', '0.00', ['currency_code' => '', ...$applied], $order);
+            $this->remit($businessDate, '80.00', '0.00', ['currency_code' => null, ...$applied], $order);
+        }
+
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        $series = $this->chart('last_month')['series'];
+        $queries = array_values(array_filter(
+            array_column(DB::getQueryLog(), 'query'),
+            static fn (string $sql): bool => str_contains($sql, 'courier_remittance_applications'),
+        ));
+        DB::disableQueryLog();
+
+        $this->assertSame(['LKR'], array_column($series, 'currency_code'));
+        $this->assertSame('300.00', $series[0]['total']);
+        $this->assertCount(2, $queries);
+
+        // MySQL accepts a repeated expression that MariaDB rejects with error 1055,
+        // so the grouping itself is asserted as well as the result.
+        foreach ($queries as $sql) {
+            $this->assertMatchesRegularExpression('/group by [`"]entry_currency[`"], /', $sql);
+        }
+    }
+
     public function test_incomplete_remittances_are_reported_and_left_out(): void
     {
         $this->remit('2026-05-01', '100.00');

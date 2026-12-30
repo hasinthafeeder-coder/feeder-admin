@@ -119,6 +119,34 @@ class AdminDashboardDailyMetricsTest extends TestCase
         $this->assertValues(['paid_orders_value' => 'LKR 60.00', 'paid_orders_count' => '2']);
     }
 
+    public function test_paid_orders_are_grouped_by_the_resolved_currency_alias(): void
+    {
+        foreach (['LKR' => '10.00', 'lkr' => '20.00', '' => '40.00', 'MYR' => '5.00'] as $currency => $amount) {
+            $order = $this->lkOrder(OrderStatus::DELIVERED, overrides: ['currency_code_snapshot' => 'LKR']);
+            $this->remit($order, $amount, '2026-06-16', ['currency_code' => $currency]);
+        }
+
+        $order = $this->lkOrder(OrderStatus::DELIVERED, overrides: ['currency_code_snapshot' => 'LKR']);
+        $this->remit($order, '80.00', '2026-06-16', ['currency_code' => null]);
+
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        $metrics = $this->metrics();
+        $queries = array_values(array_filter(
+            array_column(DB::getQueryLog(), 'query'),
+            static fn (string $sql): bool => str_contains($sql, 'courier_remittance_applications'),
+        ));
+        DB::disableQueryLog();
+
+        $this->assertSame('LKR 150.00 + MYR 5.00', $metrics['paid_orders_value']['value']);
+        $this->assertSame('5', $metrics['paid_orders_count']['value']);
+
+        // MySQL accepts a repeated expression that MariaDB rejects with error 1055,
+        // so the grouping itself is asserted as well as the result.
+        $this->assertCount(1, $queries);
+        $this->assertMatchesRegularExpression('/group by [`"]currency[`"]$/', $queries[0]);
+    }
+
     public function test_unpaid_and_unrecorded_settlements_are_not_counted_as_paid(): void
     {
         $this->lkOrder(OrderStatus::DELIVERED);

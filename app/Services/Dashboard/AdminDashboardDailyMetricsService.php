@@ -139,7 +139,8 @@ class AdminDashboardDailyMetricsService
             ->selectRaw('CAST(SUM('.$amount.') AS CHAR) as total')
             ->selectRaw('COUNT(CASE WHEN '.$amount.' > 0 THEN 1 END) as paid_count')
             ->selectRaw('COUNT(*) - COUNT('.$amount.') as missing_count')
-            ->groupByRaw($currency);
+            // Grouped by alias: MariaDB does not match the repeated expression under ONLY_FULL_GROUP_BY.
+            ->groupBy('currency');
         FinancialOverviewIncomeAmount::applySingleApprovedBankTransferJoin($query);
 
         $rows = $query->get();
