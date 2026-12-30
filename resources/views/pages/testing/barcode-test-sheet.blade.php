@@ -58,8 +58,8 @@
             top: calc(100% - 8px);
             max-height: 240px;
             overflow: auto;
-            background: #fff;
-            border: 1px solid #d7dce3;
+            background: var(--feeder-surface);
+            border: 1px solid var(--feeder-border-strong);
             border-radius: 8px;
             box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
         }
@@ -68,18 +68,19 @@
             display: block;
             width: 100%;
             text-align: left;
-            background: #fff;
-            color: #111;
+            background: transparent;
+            color: var(--feeder-text-strong);
             border: 0;
-            border-bottom: 1px solid #eef1f4;
+            border-bottom: 1px solid var(--feeder-border);
             padding: 10px 12px;
         }
 
         .barcode-supplier-results button:hover,
         .barcode-supplier-results button.is-active {
-            background: #f4f6f8;
+            background: var(--feeder-table-row-hover);
         }
 
+        /* The sheet itself is a paper preview, so it stays white in dark mode */
         .barcode-sheet {
             display: grid;
             grid-template-columns: 1fr 1fr;

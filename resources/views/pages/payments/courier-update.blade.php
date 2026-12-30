@@ -25,34 +25,34 @@
             font-weight: 700;
             letter-spacing: 0.04em;
             text-transform: uppercase;
-            color: #64748b;
+            color: var(--feeder-text-soft);
             margin-bottom: 0.35rem;
         }
 
         .courier-payment-update-ui .upload-dropzone {
-            border: 1.5px dashed #cbd5e1;
+            border: 1.5px dashed var(--feeder-border-strong);
             border-radius: 10px;
-            background: #f8fafc;
+            background: var(--feeder-surface-muted);
             padding: 1.5rem 1.25rem;
             text-align: center;
         }
 
         .courier-payment-update-ui .upload-dropzone .material-symbols-outlined {
             font-size: 36px;
-            color: #94a3b8;
+            color: var(--feeder-text-soft);
         }
 
         .courier-payment-update-ui .invoice-summary-panel {
-            border: 1px solid rgba(15, 23, 42, 0.08);
+            border: 1px solid var(--feeder-border);
             border-radius: 10px;
-            background: #f8fafc;
+            background: var(--feeder-surface-muted);
             padding: 1.1rem 1.15rem;
         }
 
         .courier-payment-update-ui .file-summary-panel {
-            border: 1px solid rgba(15, 23, 42, 0.08);
+            border: 1px solid var(--feeder-border);
             border-radius: 10px;
-            background: #f1f5f9;
+            background: var(--feeder-surface-muted);
             padding: 1.1rem 1.15rem;
         }
 
@@ -63,23 +63,23 @@
         }
 
         .courier-payment-update-ui .file-summary-panel .file-summary-item {
-            border: 1px solid rgba(15, 23, 42, 0.06);
+            border: 1px solid var(--feeder-border);
             border-radius: 8px;
-            background: #fff;
+            background: var(--feeder-surface);
             padding: 0.75rem 0.85rem;
         }
 
         .courier-payment-update-ui .file-summary-panel .file-summary-label {
             font-size: 12px;
             font-weight: 600;
-            color: #64748b;
+            color: var(--feeder-text-soft);
             margin-bottom: 0.2rem;
         }
 
         .courier-payment-update-ui .file-summary-panel .file-summary-value {
             font-size: 1.25rem;
             font-weight: 700;
-            color: #0f172a;
+            color: var(--feeder-text-strong);
             margin: 0;
             line-height: 1.25;
         }
@@ -87,13 +87,13 @@
         .courier-payment-update-ui .file-summary-panel .file-summary-value.is-unavailable {
             font-size: 13px;
             font-weight: 600;
-            color: #64748b;
+            color: var(--feeder-text-soft);
         }
 
         .courier-payment-update-ui .file-summary-panel .file-summary-error {
             display: none;
             font-size: 13px;
-            color: #b91c1c;
+            color: var(--feeder-tone-danger);
             margin-top: 0.75rem;
             margin-bottom: 0;
         }
@@ -105,7 +105,7 @@
         .courier-payment-update-ui .file-summary-panel .file-summary-pending {
             display: none;
             font-size: 13px;
-            color: #475569;
+            color: var(--feeder-text-soft);
             margin-top: 0.5rem;
             margin-bottom: 0;
         }
@@ -120,7 +120,7 @@
             font-weight: 700;
             letter-spacing: 0.03em;
             text-transform: uppercase;
-            color: #0369a1;
+            color: var(--feeder-tone-info);
             background: rgba(3, 105, 161, 0.1);
             border-radius: 999px;
             padding: 0.15rem 0.55rem;
@@ -132,18 +132,18 @@
             min-height: 42px;
             display: flex;
             align-items: center;
-            border: 1px solid #e2e8f0;
+            border: 1px solid var(--feeder-border);
             border-radius: 8px;
-            background: #eef2ff;
+            background: var(--feeder-surface-muted);
             padding: 0.55rem 0.85rem;
-            color: #0f172a;
+            color: var(--feeder-text-strong);
             font-weight: 700;
         }
 
         .courier-payment-update-ui .net-income-display.is-empty {
-            color: #94a3b8;
+            color: var(--feeder-text-soft);
             font-weight: 500;
-            background: #f8fafc;
+            background: var(--feeder-surface-muted);
         }
 
         .courier-payment-update-ui .calculated-badge {
@@ -152,7 +152,7 @@
             font-weight: 700;
             letter-spacing: 0.03em;
             text-transform: uppercase;
-            color: #4338ca;
+            color: var(--feeder-tone-indigo);
             background: rgba(67, 56, 202, 0.1);
             border-radius: 999px;
             padding: 0.15rem 0.55rem;
@@ -161,9 +161,9 @@
         }
 
         .courier-payment-update-ui .template-actions {
-            border: 1px solid rgba(15, 23, 42, 0.08);
+            border: 1px solid var(--feeder-border);
             border-radius: 10px;
-            background: #fff;
+            background: var(--feeder-surface);
             padding: 0.95rem 1.1rem;
         }
 
@@ -173,7 +173,7 @@
             font-weight: 700;
             border-radius: 999px;
             padding: 0.2rem 0.65rem;
-            color: #0f766e;
+            color: var(--feeder-tone-teal);
             background: rgba(15, 118, 110, 0.1);
         }
 
@@ -184,23 +184,23 @@
         }
 
         .courier-payment-update-ui .result-summary-card {
-            border: 1px solid rgba(15, 23, 42, 0.08);
+            border: 1px solid var(--feeder-border);
             border-radius: 10px;
-            background: #f8fafc;
+            background: var(--feeder-surface-muted);
             padding: 0.9rem 1rem;
         }
 
         .courier-payment-update-ui .result-summary-card .summary-label {
             font-size: 12px;
             font-weight: 600;
-            color: #64748b;
+            color: var(--feeder-text-soft);
             margin-bottom: 0.25rem;
         }
 
         .courier-payment-update-ui .result-summary-card .summary-count {
             font-size: 1.45rem;
             font-weight: 700;
-            color: #0f172a;
+            color: var(--feeder-text-strong);
             margin: 0;
             line-height: 1.2;
         }
@@ -214,30 +214,30 @@
         }
 
         .courier-payment-update-ui .result-badge.is-matched {
-            color: #0369a1;
+            color: var(--feeder-tone-info);
             background: rgba(3, 105, 161, 0.1);
         }
 
         .courier-payment-update-ui .result-badge.is-unmatched {
-            color: #b45309;
+            color: var(--feeder-tone-warning);
             background: rgba(180, 83, 9, 0.12);
         }
 
         .courier-payment-update-ui .result-badge.is-duplicate {
-            color: #7c3aed;
+            color: var(--feeder-tone-violet);
             background: rgba(124, 58, 237, 0.1);
         }
 
         .courier-payment-update-ui .mock-banner {
             font-size: 12px;
             font-weight: 600;
-            color: #64748b;
+            color: var(--feeder-text-soft);
         }
 
         .courier-payment-update-ui .field-error {
             display: none;
             font-size: 12px;
-            color: #b91c1c;
+            color: var(--feeder-tone-danger);
             margin-top: 0.25rem;
         }
 
@@ -250,25 +250,25 @@
         }
 
         .courier-payment-update-ui .processing-progress {
-            border: 1px solid rgba(15, 23, 42, 0.08);
+            border: 1px solid var(--feeder-border);
             border-radius: 10px;
-            background: #f8fafc;
+            background: var(--feeder-surface-muted);
             padding: 0.85rem 1rem;
         }
 
         .courier-payment-update-ui .processing-progress.is-error {
             border-color: rgba(185, 28, 28, 0.25);
-            background: #fef2f2;
+            background: var(--feeder-tone-danger-bg);
         }
 
         .courier-payment-update-ui .processing-progress.is-success {
             border-color: rgba(21, 128, 61, 0.25);
-            background: #f0fdf4;
+            background: var(--feeder-tone-success-bg);
         }
 
         .courier-payment-update-ui .processing-progress .progress {
             height: 0.55rem;
-            background: #e2e8f0;
+            background: var(--feeder-surface-strong);
         }
 
         .courier-payment-update-ui .processing-progress .progress-bar {
@@ -285,13 +285,13 @@
 
         .courier-payment-update-ui .preview-pagination-meta {
             font-size: 13px;
-            color: #64748b;
+            color: var(--feeder-text-soft);
         }
 
         .courier-payment-update-ui .import-ref {
             font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
             font-size: 12px;
-            color: #0f172a;
+            color: var(--feeder-text-strong);
         }
 
         .courier-payment-update-ui .history-status-pill {
@@ -303,29 +303,29 @@
             font-weight: 700;
             letter-spacing: 0.03em;
             text-transform: uppercase;
-            background: #e2e8f0;
-            color: #334155;
+            background: var(--feeder-surface-strong);
+            color: var(--feeder-text);
             white-space: nowrap;
         }
 
         .courier-payment-update-ui .history-status-pill.is-previewed {
             background: rgba(3, 105, 161, 0.12);
-            color: #0369a1;
+            color: var(--feeder-tone-info);
         }
 
         .courier-payment-update-ui .history-status-pill.is-failed {
             background: rgba(185, 28, 28, 0.12);
-            color: #b91c1c;
+            color: var(--feeder-tone-danger);
         }
 
         .courier-payment-update-ui .history-status-pill.is-confirmed {
             background: rgba(21, 128, 61, 0.12);
-            color: #166534;
+            color: var(--feeder-tone-success);
         }
 
         .courier-payment-update-ui .history-counts {
             font-size: 12px;
-            color: #475569;
+            color: var(--feeder-text-soft);
             line-height: 1.35;
         }
 
@@ -333,7 +333,7 @@
             display: block;
             font-size: 11px;
             font-weight: 600;
-            color: #94a3b8;
+            color: var(--feeder-text-soft);
             margin-bottom: 0.1rem;
         }
     </style>

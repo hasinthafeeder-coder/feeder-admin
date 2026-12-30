@@ -1,0 +1,615 @@
+/*
+ * Dashboard Test prototype. Scoped to #dashboardTestPage and safe to delete with the page.
+ * Colours come from the tokens in feeder-theme.css, so both themes follow the portal switch.
+ */
+
+#dashboardTestPage {
+    --dbt-age-1: #1f9d61;
+    --dbt-age-2: #d99a1c;
+    --dbt-age-3: #d64531;
+}
+
+#dashboardTestPage .dbt-section {
+    scroll-margin-top: 100px;
+}
+
+#dashboardTestPage .dbt-heading-text {
+    flex: 1 1 320px;
+    min-width: 0;
+}
+
+/* Labels and notices */
+
+#dashboardTestPage .dbt-preview-badge {
+    padding: 4px 10px;
+    border-radius: 4px;
+    background: var(--feeder-primary-active);
+    color: #fff;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.03em;
+}
+
+#dashboardTestPage .dbt-tag {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 4px;
+    background: rgba(var(--feeder-primary-rgb), 0.12);
+    color: var(--feeder-tone-primary);
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 1.5;
+}
+
+#dashboardTestPage .dbt-tag-muted {
+    background: var(--feeder-chip-bg);
+    color: var(--feeder-text);
+}
+
+#dashboardTestPage .dbt-notice {
+    display: flex;
+    gap: 10px;
+    padding: 12px 16px;
+    border: 1px solid var(--feeder-border);
+    border-radius: 8px;
+    background: var(--feeder-surface);
+    color: var(--feeder-text);
+    font-size: 14px;
+    line-height: 1.5;
+}
+
+#dashboardTestPage .dbt-notice i {
+    color: var(--feeder-primary);
+    font-size: 18px;
+    line-height: 1.2;
+}
+
+#dashboardTestPage .dbt-notice p {
+    color: inherit;
+    font-size: inherit;
+}
+
+#dashboardTestPage .dbt-notice-strong {
+    border-color: rgba(var(--feeder-primary-rgb), 0.4);
+    background: rgba(var(--feeder-primary-rgb), 0.07);
+}
+
+#dashboardTestPage .dbt-badge {
+    display: inline-block;
+    padding: 2px 9px;
+    border-radius: 4px;
+    background: var(--feeder-chip-bg);
+    color: var(--feeder-text);
+    font-size: 13px;
+    font-weight: 500;
+    white-space: nowrap;
+}
+
+#dashboardTestPage .dbt-badge-danger {
+    background: var(--bs-danger-bg-subtle);
+    color: var(--feeder-tone-danger);
+}
+
+#dashboardTestPage .dbt-badge-warning {
+    background: var(--bs-warning-bg-subtle);
+    color: var(--feeder-tone-warning);
+}
+
+#dashboardTestPage .dbt-badge-success {
+    background: var(--feeder-tone-success-bg);
+    color: var(--feeder-tone-success);
+}
+
+#dashboardTestPage .dbt-up {
+    color: var(--feeder-tone-success);
+}
+
+#dashboardTestPage .dbt-down {
+    color: var(--feeder-tone-danger);
+}
+
+/* Links and controls */
+
+#dashboardTestPage .dbt-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--feeder-tone-primary);
+    font-size: 14px;
+    font-weight: 500;
+    text-decoration: none;
+}
+
+#dashboardTestPage a.dbt-link:hover {
+    text-decoration: underline;
+}
+
+#dashboardTestPage .dbt-link-disabled {
+    color: var(--feeder-text-soft);
+    cursor: help;
+    text-align: left;
+}
+
+#dashboardTestPage .dbt-help {
+    padding: 0 2px;
+    border: 0;
+    background: none;
+    color: var(--feeder-text-soft);
+    font-size: 15px;
+    line-height: 1;
+    vertical-align: middle;
+}
+
+#dashboardTestPage :is(.dbt-link, .dbt-help, .dbt-jump a, .dbt-segment button, .table-responsive):focus-visible {
+    outline: 2px solid var(--feeder-primary);
+    outline-offset: 2px;
+}
+
+#dashboardTestPage .dbt-jump {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+#dashboardTestPage .dbt-jump a {
+    padding: 6px 12px;
+    border: 1px solid var(--feeder-border);
+    border-radius: 6px;
+    background: var(--feeder-surface);
+    color: var(--feeder-text);
+    font-size: 14px;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+#dashboardTestPage .dbt-jump a:hover {
+    border-color: var(--feeder-primary);
+}
+
+#dashboardTestPage .dbt-segment {
+    display: inline-flex;
+    max-width: 100%;
+    padding: 3px;
+    border: 1px solid var(--feeder-border);
+    border-radius: 8px;
+    background: var(--feeder-surface-muted);
+}
+
+#dashboardTestPage .dbt-segment button {
+    padding: 6px 14px;
+    border: 0;
+    border-radius: 6px;
+    background: none;
+    color: var(--feeder-text);
+    font-size: 14px;
+}
+
+#dashboardTestPage .dbt-segment button[aria-pressed="true"] {
+    background: var(--feeder-primary-active);
+    color: #fff;
+}
+
+/* Action required */
+
+#dashboardTestPage .dbt-actions {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px;
+}
+
+#dashboardTestPage .dbt-action {
+    display: flex;
+    flex-direction: column;
+    padding: 16px;
+    border: 1px solid var(--feeder-border);
+    border-radius: 8px;
+}
+
+#dashboardTestPage .dbt-action-wide {
+    grid-column: span 2;
+}
+
+#dashboardTestPage .dbt-icon {
+    color: var(--feeder-primary);
+    font-size: 22px;
+    line-height: 1;
+}
+
+#dashboardTestPage .dbt-action-count {
+    margin: 10px 0 4px;
+    color: var(--feeder-text-strong);
+    font-size: 28px;
+    font-weight: 600;
+    line-height: 1.1;
+}
+
+#dashboardTestPage .dbt-action-footer {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 18px;
+    margin-top: auto;
+    padding-top: 12px;
+}
+
+#dashboardTestPage .dbt-count {
+    padding: 0 7px;
+    border-radius: 10px;
+    background: var(--feeder-chip-bg);
+    color: var(--feeder-text);
+    font-size: 13px;
+}
+
+/* KPIs */
+
+#dashboardTestPage .dbt-kpis {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: 16px;
+}
+
+#dashboardTestPage .dbt-kpi {
+    grid-column: span 3;
+    padding: 16px;
+    border-radius: 8px;
+    background: var(--feeder-surface-muted);
+}
+
+#dashboardTestPage .dbt-kpi:nth-child(n + 5) {
+    grid-column: span 4;
+}
+
+#dashboardTestPage .dbt-kpi-icon {
+    color: var(--feeder-primary);
+    font-size: 20px;
+    line-height: 1;
+}
+
+#dashboardTestPage .dbt-kpi-value {
+    margin-bottom: 6px;
+    color: var(--feeder-text-strong);
+    font-size: 26px;
+    font-weight: 600;
+    line-height: 1.15;
+    overflow-wrap: anywhere;
+}
+
+/* Money position and earnings */
+
+#dashboardTestPage .dbt-currencies {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+}
+
+#dashboardTestPage .dbt-currency {
+    padding: 16px;
+    border: 1px solid var(--feeder-border);
+    border-radius: 8px;
+}
+
+#dashboardTestPage .dbt-currency.is-selected {
+    border-color: var(--feeder-primary);
+}
+
+#dashboardTestPage .dbt-lines {
+    margin: 0;
+}
+
+#dashboardTestPage .dbt-lines > div {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 12px;
+    padding: 7px 0;
+    border-bottom: 1px dashed var(--feeder-border);
+    font-size: 14px;
+}
+
+#dashboardTestPage .dbt-lines > div:last-child {
+    border-bottom: 0;
+}
+
+#dashboardTestPage .dbt-lines dt {
+    color: var(--feeder-text);
+    font-weight: 400;
+}
+
+#dashboardTestPage .dbt-lines dd {
+    margin: 0;
+    color: var(--feeder-text-strong);
+    font-variant-numeric: tabular-nums;
+    font-weight: 500;
+    text-align: right;
+    white-space: nowrap;
+}
+
+#dashboardTestPage .dbt-lines .dbt-line-total dt,
+#dashboardTestPage .dbt-lines .dbt-line-total dd {
+    color: var(--feeder-text-strong);
+    font-weight: 600;
+}
+
+#dashboardTestPage .dbt-group-title {
+    margin: 14px 0 2px;
+    color: var(--feeder-text-soft);
+    font-size: 13px;
+    font-weight: 500;
+}
+
+#dashboardTestPage .dbt-total {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 4px 16px;
+    margin-top: 10px;
+    padding: 14px 16px;
+    border-radius: 8px;
+    background: var(--feeder-surface-muted);
+    color: var(--feeder-text-strong);
+    font-weight: 600;
+}
+
+#dashboardTestPage .dbt-total strong {
+    font-size: 22px;
+}
+
+/* Pipeline */
+
+#dashboardTestPage .dbt-pipeline {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+}
+
+#dashboardTestPage .dbt-phase {
+    padding: 16px;
+    border: 1px solid var(--feeder-border);
+    border-radius: 8px;
+}
+
+#dashboardTestPage .dbt-stage {
+    padding: 10px 0;
+    border-top: 1px dashed var(--feeder-border);
+}
+
+#dashboardTestPage .dbt-stage-sub {
+    margin-left: 14px;
+    padding-left: 12px;
+    border-left: 2px solid var(--feeder-border-strong);
+}
+
+#dashboardTestPage .dbt-stage-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    color: var(--feeder-text-strong);
+    font-size: 15px;
+}
+
+#dashboardTestPage .dbt-bar {
+    display: flex;
+    gap: 2px;
+    height: 8px;
+    margin: 7px 0 5px;
+    overflow: hidden;
+    border-radius: 4px;
+    background: var(--feeder-surface-strong);
+}
+
+#dashboardTestPage .dbt-bar span:nth-child(1) {
+    background: var(--dbt-age-1);
+}
+
+#dashboardTestPage .dbt-bar span:nth-child(2) {
+    background: var(--dbt-age-2);
+}
+
+#dashboardTestPage .dbt-bar span:nth-child(3) {
+    background: var(--dbt-age-3);
+}
+
+#dashboardTestPage .dbt-bar-lg {
+    height: 16px;
+}
+
+#dashboardTestPage .dbt-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 22px;
+    margin: 12px 0 0;
+    padding: 0;
+    list-style: none;
+    color: var(--feeder-text);
+    font-size: 14px;
+}
+
+#dashboardTestPage .dbt-legend i {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    margin-right: 6px;
+    border-radius: 2px;
+}
+
+#dashboardTestPage .dbt-closed,
+#dashboardTestPage .dbt-stock-cards {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+}
+
+#dashboardTestPage .dbt-tile {
+    padding: 14px;
+    border-radius: 8px;
+    background: var(--feeder-surface-muted);
+}
+
+#dashboardTestPage .dbt-tile strong {
+    display: block;
+    color: var(--feeder-text-strong);
+    font-size: 22px;
+    font-weight: 600;
+}
+
+/* Charts and tables */
+
+#dashboardTestPage .dbt-chart-col {
+    min-width: 0;
+}
+
+#dashboardTestPage .dbt-chart {
+    min-height: 320px;
+}
+
+#dashboardTestPage .dbt-table .table thead tr th {
+    padding: 12px 16px;
+    font-size: 14px;
+    font-weight: 500;
+    white-space: nowrap;
+}
+
+#dashboardTestPage .dbt-table .table tbody tr td,
+#dashboardTestPage .dbt-table .table tbody tr th {
+    padding: 12px 16px;
+    font-size: 15px;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+/* The shared table style right-aligns the last column; badges read better on the left */
+#dashboardTestPage .dbt-table .table tr > :last-child:not(.text-end) {
+    text-align: left;
+}
+
+#dashboardTestPage .dbt-table .table tbody tr th {
+    border-bottom: 1px dashed var(--feeder-border-strong);
+    background: transparent;
+    color: var(--feeder-text-strong);
+    font-weight: 500;
+}
+
+#dashboardTestPage .dbt-table .table tbody tr:last-child > * {
+    border-bottom: 0;
+}
+
+#dashboardTestPage .dbt-rate {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+#dashboardTestPage .dbt-rate-track {
+    flex: 0 0 90px;
+    height: 6px;
+    overflow: hidden;
+    border-radius: 3px;
+    background: var(--feeder-surface-strong);
+}
+
+#dashboardTestPage .dbt-rate-track span {
+    display: block;
+    height: 100%;
+    background: var(--feeder-primary);
+}
+
+/* Health */
+
+#dashboardTestPage .dbt-health {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+#dashboardTestPage .dbt-health li {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    padding: 11px 0;
+    border-bottom: 1px dashed var(--feeder-border);
+    color: var(--feeder-text);
+    font-size: 15px;
+}
+
+#dashboardTestPage .dbt-health li:last-child {
+    border-bottom: 0;
+}
+
+@media (max-width: 1199.98px) {
+    #dashboardTestPage .dbt-actions {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    #dashboardTestPage .dbt-kpi,
+    #dashboardTestPage .dbt-kpi:nth-child(n + 5) {
+        grid-column: span 6;
+    }
+
+    #dashboardTestPage .dbt-kpi:last-child {
+        grid-column: 1 / -1;
+    }
+}
+
+@media (max-width: 991.98px) {
+    #dashboardTestPage .dbt-pipeline {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+@media (max-width: 767.98px) {
+    /* The sticky header wraps onto two rows here, so jump links need more room. */
+    #dashboardTestPage .dbt-section {
+        scroll-margin-top: 140px;
+    }
+
+    #dashboardTestPage .dbt-currencies,
+    #dashboardTestPage .dbt-stock-cards {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    #dashboardTestPage .dbt-jump {
+        flex-wrap: nowrap;
+        padding-bottom: 6px;
+        overflow-x: auto;
+        scrollbar-width: thin;
+    }
+}
+
+@media (max-width: 575.98px) {
+    #dashboardTestPage .dbt-actions {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    #dashboardTestPage .dbt-action-wide {
+        grid-column: auto;
+    }
+
+    #dashboardTestPage .dbt-kpis {
+        gap: 10px;
+    }
+
+    #dashboardTestPage .dbt-kpi {
+        padding: 12px;
+    }
+
+    #dashboardTestPage .dbt-kpi:nth-child(5),
+    #dashboardTestPage .dbt-kpi:nth-child(6) {
+        grid-column: 1 / -1;
+    }
+
+    #dashboardTestPage .dbt-kpi-value {
+        font-size: 22px;
+    }
+
+    #dashboardTestPage .dbt-tile {
+        padding: 10px;
+    }
+
+    #dashboardTestPage .dbt-segment button {
+        padding: 6px 10px;
+    }
+}

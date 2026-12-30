@@ -40,20 +40,20 @@
             font-weight: 700;
             letter-spacing: 0.03em;
             text-transform: uppercase;
-            color: #64748b;
+            color: var(--feeder-text-soft);
             margin-bottom: 0.25rem;
         }
 
         .courier-import-summary-ui .detail-value {
             font-size: 15px;
-            color: #0f172a;
+            color: var(--feeder-text-strong);
             word-break: break-word;
         }
 
         .courier-import-summary-ui .section-card {
-            border: 1px solid rgba(15, 23, 42, 0.08);
+            border: 1px solid var(--feeder-border);
             border-radius: 10px;
-            background: #fff;
+            background: var(--feeder-surface);
         }
 
         .courier-import-summary-ui .metric-grid {
@@ -63,23 +63,23 @@
         }
 
         .courier-import-summary-ui .metric-tile {
-            border: 1px solid rgba(15, 23, 42, 0.08);
+            border: 1px solid var(--feeder-border);
             border-radius: 10px;
-            background: #f8fafc;
+            background: var(--feeder-surface-muted);
             padding: 0.9rem 1rem;
         }
 
         .courier-import-summary-ui .metric-tile .metric-label {
             font-size: 12px;
             font-weight: 600;
-            color: #64748b;
+            color: var(--feeder-text-soft);
             margin-bottom: 0.35rem;
         }
 
         .courier-import-summary-ui .metric-tile .metric-value {
             font-size: 1.35rem;
             font-weight: 700;
-            color: #0f172a;
+            color: var(--feeder-text-strong);
             margin: 0;
             line-height: 1.2;
         }
@@ -93,13 +93,13 @@
             font-weight: 700;
             letter-spacing: 0.03em;
             text-transform: uppercase;
-            background: #e2e8f0;
-            color: #334155;
+            background: var(--feeder-surface-strong);
+            color: var(--feeder-text);
         }
 
         .courier-import-summary-ui .status-pill.is-confirmed {
-            background: #dcfce7;
-            color: #166534;
+            background: var(--feeder-tone-success-bg);
+            color: var(--feeder-tone-success);
         }
 
         .courier-import-summary-ui .notes-list {

@@ -1177,7 +1177,7 @@
     }
 
     .modal-content {
-        border: 1px solid #e5e7eb;
+        border: 1px solid var(--feeder-border);
         border-radius: 0.625rem;
     }
 

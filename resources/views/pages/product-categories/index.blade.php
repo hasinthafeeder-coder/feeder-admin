@@ -337,7 +337,7 @@
             box-shadow: none;
             background: rgba(var(--bs-primary-rgb), 0.08);
             border-color: rgba(var(--bs-primary-rgb), 0.3);
-            color: var(--bs-primary);
+            color: var(--feeder-primary-text);
         }
 
         .product-category-children {

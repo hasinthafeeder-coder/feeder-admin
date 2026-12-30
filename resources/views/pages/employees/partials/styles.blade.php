@@ -1,10 +1,10 @@
 .employee-permission-card,
 .call-center-permission-card {
-    border: 1px solid #e5e7eb;
+    border: 1px solid var(--feeder-border);
     border-radius: 10px;
     padding: 16px;
     height: 100%;
-    background: #fff;
+    background: var(--feeder-surface);
 }
 
 .employee-permission-card .form-check-input,

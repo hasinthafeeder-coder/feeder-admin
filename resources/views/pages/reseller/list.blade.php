@@ -172,7 +172,7 @@
     }
 
     .search-input-group .form-control {
-        border: 1px solid #e5e7eb;
+        border: 1px solid var(--feeder-border);
         padding: 0.375rem 0.75rem;
         border-radius: 0.5rem;
     }

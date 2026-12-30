@@ -55,9 +55,9 @@
 @push('styles')
     <style>
         .team-tree-viewport {
-            border: 1px solid #e5e7eb;
+            border: 1px solid var(--feeder-border);
             border-radius: 0.75rem;
-            background: #fff;
+            background: var(--feeder-surface);
             min-height: 520px;
             overflow: auto;
             padding: 1.25rem;
@@ -101,8 +101,8 @@
         }
 
         .team-tree-node {
-            background: #fff;
-            border: 1px solid #e5e7eb;
+            background: var(--feeder-surface);
+            border: 1px solid var(--feeder-border);
             border-radius: 0.65rem;
             min-width: 560px;
             padding: 0.5rem 0.65rem;
@@ -127,13 +127,13 @@
 
         .team-tree-node-id {
             font-size: 13px;
-            color: #334155;
+            color: var(--feeder-text);
             font-weight: 600;
         }
 
         .team-tree-node-company {
             font-size: 13px;
-            color: #0f172a;
+            color: var(--feeder-text-strong);
             font-weight: 500;
             flex: 1;
             min-width: 180px;
@@ -154,40 +154,40 @@
         }
 
         .team-tree-badge-reseller {
-            color: #166534;
+            color: var(--feeder-tone-success);
             background: rgba(22, 163, 74, 0.12);
         }
 
         .team-tree-badge-supplier {
-            color: #1d4ed8;
+            color: var(--feeder-tone-blue);
             background: rgba(37, 99, 235, 0.12);
         }
 
         .team-tree-badge-master {
-            color: #b45309;
+            color: var(--feeder-tone-warning);
             background: rgba(245, 158, 11, 0.14);
         }
 
         .team-tree-stat-total {
-            color: #0f172a;
+            color: var(--feeder-text-strong);
             background: rgba(148, 163, 184, 0.18);
         }
 
         .team-tree-stat-direct {
-            color: #7c2d12;
+            color: var(--feeder-tone-primary);
             background: rgba(239, 73, 35, 0.12);
         }
 
         .team-tree-toggle-btn {
             width: 24px;
             height: 24px;
-            border: 1px solid #e2e8f0;
+            border: 1px solid var(--feeder-border);
             border-radius: 9999px;
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            background: #fff;
-            color: #334155;
+            background: var(--feeder-surface);
+            color: var(--feeder-text);
             padding: 0;
         }
 
@@ -224,13 +224,13 @@
             display: inline-flex;
             align-items: center;
             gap: 0.4rem;
-            border: 1px dashed #cbd5e1;
+            border: 1px dashed var(--feeder-border-strong);
             border-radius: 0.55rem;
             padding: 0.45rem 0.65rem;
-            color: #64748b;
+            color: var(--feeder-text-soft);
             font-size: 12px;
             margin: 0.45rem 0 0.45rem 2.3rem;
-            background: #fff;
+            background: var(--feeder-surface);
         }
 
         @media (max-width: 991.98px) {
@@ -252,8 +252,8 @@
             left: 0;
             right: 0;
             z-index: 1050;
-            background: #fff;
-            border: 1px solid #e5e7eb;
+            background: var(--feeder-surface);
+            border: 1px solid var(--feeder-border);
             border-radius: 0.55rem;
             box-shadow: 0 10px 30px rgba(15, 23, 42, 0.1);
             max-height: 280px;
@@ -277,7 +277,7 @@
         .team-tree-search-empty {
             padding: 0.7rem 0.75rem;
             font-size: 13px;
-            color: #64748b;
+            color: var(--feeder-text-soft);
         }
     </style>
 @endpush

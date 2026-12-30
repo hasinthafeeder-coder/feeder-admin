@@ -3,6 +3,15 @@
 namespace Tests\Feature\Menu;
 
 use App\Models\User;
+use App\Services\Dashboard\AdminDashboardBestSellerService;
+use App\Services\Dashboard\AdminDashboardDailyMetricsService;
+use App\Services\Dashboard\AdminDashboardOrdersOverviewService;
+use App\Services\Dashboard\AdminDashboardPendingSellersService;
+use App\Services\Dashboard\AdminDashboardProfitService;
+use App\Services\Dashboard\AdminDashboardSellerRankingService;
+use App\Services\Dashboard\AdminDashboardSupplierDetailsService;
+use App\Services\Dashboard\AdminDashboardTopProductsService;
+use App\Services\Dashboard\AdminDashboardTotalSalesService;
 use Feeder\Core\Authorization\Menu\AdminMenu;
 use Feeder\Core\Enums\UserStatus;
 use Feeder\Core\Enums\UserType;
@@ -11,6 +20,7 @@ use Feeder\Core\Models\Portal;
 use Feeder\Core\Models\Role;
 use Feeder\Core\Services\UuidService;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Route;
@@ -35,6 +45,48 @@ class AdminSupplierSettlementMenuVisibilityTest extends TestCase
         $this->configureIsolatedDatabase();
         $this->createIsolatedSchema();
         config(['cache.default' => 'array']);
+        $this->stubDashboardFigures();
+    }
+
+    /**
+     * These tests only read the sidebar, so the dashboard figures need no tables here.
+     */
+    private function stubDashboardFigures(): void
+    {
+        $this->mock(AdminDashboardTotalSalesService::class)
+            ->shouldReceive('chart')->andReturn(['period_label' => 'All Time', 'labels' => []]);
+        $this->mock(AdminDashboardDailyMetricsService::class)
+            ->shouldReceive('metrics')->andReturn(array_fill_keys([
+                'paid_orders_value',
+                'paid_orders_count',
+                'money_received_orders',
+                'return_orders',
+                'company_bonus',
+                'collected_service_charge',
+                'today_sales',
+                'today_orders',
+            ], ['value' => '0', 'note' => null]));
+        $this->mock(AdminDashboardOrdersOverviewService::class)
+            ->shouldReceive('overview')->andReturn([
+                'pending' => 0,
+                'confirmed' => 0,
+                'dispatched' => 0,
+                'progress' => 0,
+                'growth_text' => '',
+            ]);
+        $this->mock(AdminDashboardBestSellerService::class)
+            ->shouldReceive('bestSeller')->andReturnNull();
+        $this->mock(AdminDashboardPendingSellersService::class)
+            ->shouldReceive('summary')->andReturn(['total' => 0, 'new_this_week' => 0, 'sellers' => []]);
+        $emptyTable = new LengthAwarePaginator([], 0, 6);
+        $this->mock(AdminDashboardTopProductsService::class)
+            ->shouldReceive('products')->andReturn($emptyTable);
+        $this->mock(AdminDashboardSellerRankingService::class)
+            ->shouldReceive('ranking')->andReturn($emptyTable);
+        $this->mock(AdminDashboardSupplierDetailsService::class)
+            ->shouldReceive('suppliers')->andReturn($emptyTable);
+        $this->mock(AdminDashboardProfitService::class)
+            ->shouldReceive('chart')->andReturn(['period_label' => 'Last Month', 'labels' => [], 'series' => []]);
     }
 
     public function test_manager_with_settlement_view_sees_supplier_settlement_menu_on_admin_sidebar(): void
@@ -291,6 +343,8 @@ class AdminSupplierSettlementMenuVisibilityTest extends TestCase
             'user_permissions',
             'role_permissions',
             'permissions',
+            'courier_tickets',
+            'user_profiles',
             'users',
             'roles',
             'portals',
@@ -336,6 +390,20 @@ class AdminSupplierSettlementMenuVisibilityTest extends TestCase
             $table->rememberToken();
             $table->timestamps();
             $table->softDeletes();
+        });
+
+        Schema::create('courier_tickets', function (Blueprint $table) {
+            $table->id();
+            $table->string('status');
+            $table->timestamps();
+        });
+
+        Schema::create('user_profiles', function (Blueprint $table) {
+            $table->id();
+            $table->unsignedBigInteger('user_id');
+            $table->string('first_name')->nullable();
+            $table->string('last_name')->nullable();
+            $table->timestamps();
         });
 
         Schema::create('permissions', function (Blueprint $table) {

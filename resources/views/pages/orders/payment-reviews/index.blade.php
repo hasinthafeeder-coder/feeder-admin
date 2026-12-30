@@ -172,9 +172,9 @@
         display: inline-flex;
         align-items: center;
         gap: 0.4rem;
-        border: 1px solid rgba(15, 23, 42, 0.1);
-        background: #f8fafc;
-        color: #334155;
+        border: 1px solid var(--feeder-border);
+        background: var(--feeder-surface-muted);
+        color: var(--feeder-text);
         border-radius: 999px;
         padding: 0.35rem 0.85rem;
         font-size: 13px;
@@ -191,7 +191,7 @@
         height: 1.35rem;
         padding: 0 0.35rem;
         border-radius: 999px;
-        background: rgba(15, 23, 42, 0.08);
+        background: var(--feeder-chip-bg);
         font-size: 11px;
     }
 
@@ -202,7 +202,7 @@
     }
 
     .payment-review-filter-row .filter-chip.is-active .tab-count {
-        background: rgba(255, 255, 255, 0.22);
+        background: rgba(0, 0, 0, 0.22);
         color: #fff;
     }
 </style>

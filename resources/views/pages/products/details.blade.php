@@ -363,18 +363,18 @@
 
     <style>
         .nav-tabs-separator .nav-link {
-            border: 1px solid #e5e7eb;
+            border: 1px solid var(--feeder-border);
             border-bottom: 0;
             margin-right: 8px;
             border-radius: 8px 8px 0 0;
-            color: #6b7280;
-            background: #f8fafc;
+            color: var(--feeder-text-soft);
+            background: var(--feeder-surface-muted);
         }
 
         .nav-tabs-separator .nav-link.active {
-            background: #fff;
-            color: #111827;
-            border-color: #e5e7eb;
+            background: var(--feeder-surface);
+            color: var(--feeder-text-strong);
+            border-color: var(--feeder-border);
             font-weight: 600;
         }
     </style>

@@ -459,16 +459,16 @@
             display: inline-flex;
             align-self: flex-end;
             padding: 3px;
-            border: 1px solid rgba(15, 23, 42, 0.12);
+            border: 1px solid var(--feeder-border);
             border-radius: 999px;
-            background: #fff;
+            background: var(--feeder-surface);
             gap: 2px;
         }
 
         #financialOverviewPage .finance-mode-option {
             border: 0;
             background: transparent;
-            color: #5b6472;
+            color: var(--feeder-text-soft);
             border-radius: 999px;
             padding: 6px 12px;
             font-size: 13px;
@@ -512,7 +512,7 @@
         #financialOverviewPage .finance-summary-foot {
             margin-top: 14px;
             padding-top: 10px;
-            border-top: 1px solid rgba(15, 23, 42, 0.08);
+            border-top: 1px solid var(--feeder-border);
         }
 
         #financialOverviewPage .finance-currency-chip {
@@ -521,7 +521,7 @@
             border-radius: 999px;
             background: rgba(25, 135, 84, 0.1);
             border: 1px solid rgba(25, 135, 84, 0.35);
-            color: #146c43;
+            color: var(--feeder-tone-success);
             font-size: 11px;
             line-height: 1.3;
         }
@@ -532,13 +532,13 @@
             align-items: baseline;
             gap: 8px;
             padding: 4px 0;
-            border-bottom: 1px solid rgba(15, 23, 42, 0.06);
+            border-bottom: 1px solid var(--feeder-border);
             font-size: 13px;
         }
 
         #financialOverviewPage .finance-split-row span:last-child {
             text-align: right;
-            color: #5b6472;
+            color: var(--feeder-text-soft);
         }
 
         #financialOverviewPage .finance-split-total {
@@ -554,7 +554,7 @@
             font-size: 10px;
             letter-spacing: 0.04em;
             text-transform: uppercase;
-            color: #ef4923;
+            color: var(--feeder-primary-text);
             background: rgba(239, 73, 35, 0.08);
             border: 1px solid rgba(239, 73, 35, 0.28);
             border-radius: 999px;

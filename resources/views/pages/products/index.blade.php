@@ -313,32 +313,32 @@
 
     <style>
         .nav-tabs-separator .nav-link {
-            border: 1px solid #e5e7eb;
+            border: 1px solid var(--feeder-border);
             border-bottom: 0;
             margin-right: 8px;
             border-radius: 8px 8px 0 0;
-            color: #6b7280;
-            background: #f8fafc;
+            color: var(--feeder-text-soft);
+            background: var(--feeder-surface-muted);
         }
 
         .nav-tabs-separator .nav-link.active {
-            background: #fff;
-            color: #111827;
-            border-color: #e5e7eb;
+            background: var(--feeder-surface);
+            color: var(--feeder-text-strong);
+            border-color: var(--feeder-border);
             font-weight: 600;
         }
 
         .variant-card {
-            border: 1px solid #e5e7eb;
-            background: #ffffff;
+            border: 1px solid var(--feeder-border);
+            background: var(--feeder-surface);
             border-radius: 10px;
             overflow: hidden;
         }
 
         .variant-header {
             padding: 15px;
-            background: #f8fafc;
-            border-bottom: 1px solid #e5e7eb;
+            background: var(--feeder-surface-muted);
+            border-bottom: 1px solid var(--feeder-border);
         }
 
         .variant-body {
@@ -361,10 +361,10 @@
             justify-content: center;
             width: min(100%, 220px);
             aspect-ratio: 1;
-            border: 2px dashed #dfe4ea;
+            border: 2px dashed var(--feeder-border-strong);
             border-radius: 20px;
-            background: linear-gradient(145deg, #ffffff 0%, #f8fafc 100%);
-            color: #1f2937;
+            background: linear-gradient(145deg, var(--feeder-surface) 0%, var(--feeder-surface-muted) 100%);
+            color: var(--feeder-text-strong);
             text-align: left;
             padding: 18px 14px;
             cursor: pointer;
@@ -374,7 +374,7 @@
 
         .upload-card:hover {
             border-color: #7c3aed;
-            background: linear-gradient(145deg, #faf5ff 0%, #f8fafc 100%);
+            background: linear-gradient(145deg, var(--feeder-surface-muted) 0%, var(--feeder-surface-muted) 100%);
             transform: translateY(-1px);
         }
 
@@ -395,7 +395,7 @@
             height: 60px;
             border-radius: 18px;
             background: rgba(124, 58, 237, 0.09);
-            color: #7c3aed;
+            color: var(--feeder-tone-violet);
             font-size: 2rem;
             margin-bottom: 10px;
         }
@@ -403,14 +403,14 @@
         .upload-title {
             font-size: 1rem;
             font-weight: 600;
-            color: #111827;
+            color: var(--feeder-text-strong);
             margin-bottom: 4px;
         }
 
         .upload-hint {
             display: block;
             font-size: 0.75rem;
-            color: #6b7280;
+            color: var(--feeder-text-soft);
             margin-bottom: 8px;
         }
 
@@ -418,11 +418,11 @@
             display: inline-block;
             max-width: 100%;
             font-size: 0.72rem;
-            color: #4b5563;
+            color: var(--feeder-text-soft);
             white-space: nowrap;
             overflow: hidden;
             text-overflow: ellipsis;
-            background: rgba(15, 23, 42, 0.03);
+            background: var(--feeder-chip-bg);
             border-radius: 999px;
             padding: 4px 9px;
         }
@@ -430,10 +430,10 @@
         .preview-image-box {
             width: 110px;
             height: 110px;
-            border: 1px solid #e5e7eb;
+            border: 1px solid var(--feeder-border);
             border-radius: 12px;
             overflow: hidden;
-            background: #fff;
+            background: var(--feeder-surface);
             display: flex;
             align-items: center;
             justify-content: center;
@@ -448,9 +448,9 @@
 
         .pdf-preview-box {
             min-height: 140px;
-            border: 1px solid #e5e7eb;
+            border: 1px solid var(--feeder-border);
             border-radius: 12px;
-            background: #fff;
+            background: var(--feeder-surface);
             display: flex;
             align-items: center;
             justify-content: center;
@@ -463,7 +463,7 @@
             height: 220px;
             border: 0;
             border-radius: 8px;
-            background: #fff;
+            background: var(--feeder-surface);
         }
     </style>
 

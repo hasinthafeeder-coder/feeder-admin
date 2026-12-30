@@ -2,7 +2,7 @@
     .supplier-settlement-ui .account-mask {
         font-size: 12px;
         font-weight: 600;
-        color: #64748b;
+        color: var(--feeder-text-soft);
     }
 
     .supplier-settlement-ui .status-badge {
@@ -11,20 +11,20 @@
         font-weight: 600;
         border-radius: 999px;
         padding: 0.2rem 0.65rem;
-        color: #334155;
-        background: rgba(15, 23, 42, 0.08);
+        color: var(--feeder-text);
+        background: var(--feeder-chip-bg);
     }
 
     .supplier-settlement-ui .status-badge.is-open,
     .supplier-settlement-ui .status-badge.is-ready,
     .supplier-settlement-ui .status-badge.is-unpaid,
     .supplier-settlement-ui .status-badge.is-active {
-        color: #0369a1;
+        color: var(--feeder-tone-info);
         background: rgba(3, 105, 161, 0.1);
     }
 
     .supplier-settlement-ui .status-badge.is-locked {
-        color: #b45309;
+        color: var(--feeder-tone-warning);
         background: rgba(180, 83, 9, 0.12);
     }
 
@@ -32,34 +32,34 @@
     .supplier-settlement-ui .status-badge.is-paid,
     .supplier-settlement-ui .status-badge.is-payment,
     .supplier-settlement-ui .status-badge.is-settled {
-        color: #15803d;
+        color: var(--feeder-tone-success);
         background: rgba(21, 128, 61, 0.1);
     }
 
     .supplier-settlement-ui .status-badge.is-failed,
     .supplier-settlement-ui .status-badge.is-voided,
     .supplier-settlement-ui .status-badge.is-reversal {
-        color: #b91c1c;
+        color: var(--feeder-tone-danger);
         background: rgba(185, 28, 28, 0.1);
     }
 
     .supplier-settlement-ui .status-badge.is-superseded,
     .supplier-settlement-ui .status-badge.is-not-tracked {
-        color: #64748b;
+        color: var(--feeder-text-soft);
         background: rgba(100, 116, 139, 0.12);
     }
 
     .supplier-settlement-ui .detail-label {
         font-size: 12px;
         font-weight: 600;
-        color: #64748b;
+        color: var(--feeder-text-soft);
         margin-bottom: 0.2rem;
     }
 
     .supplier-settlement-ui .detail-value {
         font-size: 14px;
         font-weight: 600;
-        color: #0f172a;
+        color: var(--feeder-text-strong);
     }
 
     .supplier-settlement-ui .role-chip {
@@ -69,12 +69,12 @@
         letter-spacing: 0.03em;
         border-radius: 999px;
         padding: 0.15rem 0.55rem;
-        color: #0f766e;
+        color: var(--feeder-tone-teal);
         background: rgba(15, 118, 110, 0.1);
     }
 
     .supplier-settlement-ui .role-chip.is-beneficiary {
-        color: #7c3aed;
+        color: var(--feeder-tone-violet);
         background: rgba(124, 58, 237, 0.1);
     }
 

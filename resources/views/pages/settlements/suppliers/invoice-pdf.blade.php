@@ -17,7 +17,7 @@
 <html lang="en">
 <head>
     <meta charset="utf-8">
-    <title>Invoice {{ $invoice->invoice_number }}</title>
+    <title>{{ \Feeder\Core\Support\Branding\DocumentTitle::make('Invoice '.$invoice->invoice_number, \Feeder\Core\Support\Branding\PortalBrand::ADMIN) }}</title>
     <style>
         body {
             font-family: DejaVu Sans, sans-serif;

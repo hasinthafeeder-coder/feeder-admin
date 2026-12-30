@@ -5,7 +5,7 @@
 
     /* Top Sales Chart JS*/
     const getTopSalesId = document.getElementById("total_sales_chart");
-    if (getTopSalesId) {
+    if (getTopSalesId && getTopSalesId.dataset.liveTotalSales !== "1") {
         var options = {
             series: [
                 {
@@ -261,7 +261,7 @@
 
     /* Profit Chart JS*/
     const getProfitId = document.getElementById("profit_chart");
-    if (getProfitId) {
+    if (getProfitId && getProfitId.dataset.liveProfit !== "1") {
         var options = {
             series: [
                 {

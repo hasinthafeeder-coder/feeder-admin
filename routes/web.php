@@ -14,6 +14,7 @@ use App\Http\Controllers\Payment\CourierPaymentUpdateController;
 use App\Http\Controllers\Product\ProductApprovalController;
 use App\Http\Controllers\Product\ProductCategoryController;
 use App\Http\Controllers\Product\ProductController;
+use App\Http\Controllers\Report\DeliveryServicesReportController;
 use App\Http\Controllers\Reseller\ResellerApprovalController;
 use App\Http\Controllers\Reseller\ResellerBulkMarketController;
 use App\Http\Controllers\Reseller\ResellerClassificationController;
@@ -42,6 +43,8 @@ use App\Http\Controllers\Team\TeamTreeController;
 use App\Http\Controllers\Testing\SupplierBarcodeTestSheetController;
 use App\Http\Controllers\Courier\CourierUserController;
 use App\Http\Controllers\CourierTicket\CourierTicketController;
+use App\Http\Controllers\Dashboard\DashboardController;
+use App\Http\Controllers\Dashboard\DashboardTablesController;
 use App\Http\Controllers\Employee\EmployeeUiController;
 use Illuminate\Support\Facades\Route;
 
@@ -52,11 +55,35 @@ Route::middleware(['auth', 'portal.account.accessible:ADMIN'])->group(function (
         return view('pages.auth.no-access');
     })->name('portal.no-access');
 
-    Route::get('/dashboard', function () {
-        return view('pages.main.dashboard');
-    })
+    Route::get('/dashboard', [DashboardController::class, 'index'])
         ->middleware('permission:dashboard.view')
         ->name('dashboard');
+
+    Route::get('/dashboard/total-sales', [DashboardController::class, 'totalSales'])
+        ->middleware('permission:dashboard.view')
+        ->name('dashboard.total-sales');
+
+    Route::get('/dashboard/profit', [DashboardController::class, 'profit'])
+        ->middleware(['permission:dashboard.view', 'permission:finance.overview.view'])
+        ->name('dashboard.profit');
+
+    Route::get('/dashboard/top-products', [DashboardTablesController::class, 'topProducts'])
+        ->middleware('permission:dashboard.view')
+        ->name('dashboard.top-products');
+
+    Route::get('/dashboard/seller-ranking', [DashboardTablesController::class, 'sellerRanking'])
+        ->middleware('permission:dashboard.view')
+        ->name('dashboard.seller-ranking');
+
+    Route::get('/dashboard/supplier-details', [DashboardTablesController::class, 'supplierDetails'])
+        ->middleware('permission:dashboard.view')
+        ->name('dashboard.supplier-details');
+
+    // Temporary UI prototype with fictional data. The permission is deliberately not
+    // registered, so only a Super Admin (who passes every permission check) can open it.
+    Route::view('/dashboard-test', 'pages.dashboard-test.index')
+        ->middleware('permission:dashboard-test.preview')
+        ->name('dashboard-test');
 
     // Reseller Management Routes
     Route::prefix('resellers')
@@ -269,8 +296,12 @@ Route::middleware(['auth', 'portal.account.accessible:ADMIN'])->group(function (
         });
 
     Route::get('/finance/overview', [FinancialOverviewController::class, 'index'])
-        ->middleware('permission:finance.overview.view')
-        ->name('finance.overview');
+            ->middleware('permission:finance.overview.view')
+            ->name('finance.overview');
+
+    Route::get('/reports/delivery-services', [DeliveryServicesReportController::class, 'index'])
+        ->middleware('permission:reports.delivery-services')
+        ->name('reports.delivery-services');
 
     // Supplier Management Routes
     Route::prefix('suppliers')

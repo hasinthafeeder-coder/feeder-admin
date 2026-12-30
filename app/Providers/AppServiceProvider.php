@@ -2,6 +2,8 @@
 
 namespace App\Providers;
 
+use App\Support\Navbar\AuthenticatedNavbarIdentity;
+use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -19,6 +21,11 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        //
+        View::composer('layout_main.app', function ($view) {
+            $view->with(
+                'navbarIdentity',
+                app(AuthenticatedNavbarIdentity::class)->forUser(auth()->user()),
+            );
+        });
     }
 }

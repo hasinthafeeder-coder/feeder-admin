@@ -2,7 +2,7 @@
     .reseller-settlement-ui .account-mask {
         font-size: 12px;
         font-weight: 600;
-        color: #64748b;
+        color: var(--feeder-text-soft);
     }
 
     .reseller-settlement-ui .status-badge {
@@ -11,22 +11,22 @@
         font-weight: 600;
         border-radius: 999px;
         padding: 0.2rem 0.65rem;
-        color: #334155;
-        background: rgba(15, 23, 42, 0.08);
+        color: var(--feeder-text);
+        background: var(--feeder-chip-bg);
     }
 
     .reseller-settlement-ui .status-badge.is-open,
     .reseller-settlement-ui .status-badge.is-ready,
     .reseller-settlement-ui .status-badge.is-unpaid,
     .reseller-settlement-ui .status-badge.is-active {
-        color: #0369a1;
+        color: var(--feeder-tone-info);
         background: rgba(3, 105, 161, 0.1);
     }
 
     .reseller-settlement-ui .status-badge.is-locked,
     .reseller-settlement-ui .status-badge.is-partially_paid,
     .reseller-settlement-ui .status-badge.is-partial {
-        color: #b45309;
+        color: var(--feeder-tone-warning);
         background: rgba(180, 83, 9, 0.12);
     }
 
@@ -34,7 +34,7 @@
     .reseller-settlement-ui .status-badge.is-paid,
     .reseller-settlement-ui .status-badge.is-payment,
     .reseller-settlement-ui .status-badge.is-settled {
-        color: #15803d;
+        color: var(--feeder-tone-success);
         background: rgba(21, 128, 61, 0.1);
     }
 
@@ -42,27 +42,27 @@
     .reseller-settlement-ui .status-badge.is-voided,
     .reseller-settlement-ui .status-badge.is-reversal,
     .reseller-settlement-ui .status-badge.is-unsettled {
-        color: #b91c1c;
+        color: var(--feeder-tone-danger);
         background: rgba(185, 28, 28, 0.1);
     }
 
     .reseller-settlement-ui .status-badge.is-superseded,
     .reseller-settlement-ui .status-badge.is-not-tracked {
-        color: #64748b;
+        color: var(--feeder-text-soft);
         background: rgba(100, 116, 139, 0.12);
     }
 
     .reseller-settlement-ui .detail-label {
         font-size: 12px;
         font-weight: 600;
-        color: #64748b;
+        color: var(--feeder-text-soft);
         margin-bottom: 0.2rem;
     }
 
     .reseller-settlement-ui .detail-value {
         font-size: 14px;
         font-weight: 600;
-        color: #0f172a;
+        color: var(--feeder-text-strong);
     }
 
     .reseller-settlement-ui .role-chip {
@@ -72,12 +72,12 @@
         letter-spacing: 0.03em;
         border-radius: 999px;
         padding: 0.15rem 0.55rem;
-        color: #0f766e;
+        color: var(--feeder-tone-teal);
         background: rgba(15, 118, 110, 0.1);
     }
 
     .reseller-settlement-ui .role-chip.is-beneficiary {
-        color: #7c3aed;
+        color: var(--feeder-tone-violet);
         background: rgba(124, 58, 237, 0.1);
     }
 
@@ -104,9 +104,9 @@
         display: inline-flex;
         align-items: center;
         gap: 0.4rem;
-        border: 1px solid rgba(15, 23, 42, 0.1);
-        background: #f8fafc;
-        color: #334155;
+        border: 1px solid var(--feeder-border);
+        background: var(--feeder-surface-muted);
+        color: var(--feeder-text);
         border-radius: 999px;
         padding: 0.35rem 0.85rem;
         font-size: 13px;
@@ -123,7 +123,7 @@
         height: 1.35rem;
         padding: 0 0.35rem;
         border-radius: 999px;
-        background: rgba(15, 23, 42, 0.08);
+        background: var(--feeder-chip-bg);
         font-size: 11px;
     }
 
@@ -134,7 +134,7 @@
     }
 
     .reseller-settlement-ui .reseller-settlement-batch-filter-row .filter-chip.is-active .tab-count {
-        background: rgba(255, 255, 255, 0.22);
+        background: rgba(0, 0, 0, 0.22);
         color: #fff;
     }
 </style>

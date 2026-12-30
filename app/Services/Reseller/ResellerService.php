@@ -8,6 +8,7 @@ use Feeder\Core\Enums\UserStatus;
 use Feeder\Core\Enums\UserType;
 use Feeder\Core\Models\User;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Validation\ValidationException;
 
 class ResellerService
@@ -30,20 +31,30 @@ class ResellerService
         return $result;
     }
 
+    /**
+     * Reseller company owners with one of the given account statuses, as listed in Manage Resellers.
+     *
+     * @return Builder<User>
+     */
+    public function accounts(UserStatus ...$statuses): Builder
+    {
+        return User::query()
+            ->where('users.user_type', UserType::OWNER->value)
+            ->whereHas('company.portal', function ($query) {
+                $query->where('code', PortalCode::RESELLER->value);
+            })
+            ->whereIn('users.status', array_column($statuses, 'value'));
+    }
+
     private function getListByStatus(UserStatus $status): LengthAwarePaginator
     {
         $classification = CompanyClassification::tryFrom((string) request('company_classification', ''));
 
-        return User::query()
+        return $this->accounts($status)
             ->with([
                 'profile',
                 'company.allowedMarkets.country',
             ])
-            ->where('user_type', UserType::OWNER->value)
-            ->whereHas('company.portal', function ($query) {
-                $query->where('code', PortalCode::RESELLER->value);
-            })
-            ->where('status', $status->value)
             ->when(request('search'), function ($query) {
                 $search = request('search');
 
