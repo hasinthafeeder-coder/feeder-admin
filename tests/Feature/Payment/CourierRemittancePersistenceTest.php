@@ -417,8 +417,15 @@ class CourierRemittancePersistenceTest extends TestCase
         $this->assertFalse($classifier->classify('DELIVERED')['ambiguous']);
         $this->assertSame(CourierReportOutcomeClassifier::RETURNED, $classifier->classify('RETURNED TO MERCHANT')['outcome']);
         $this->assertSame(CourierReportOutcomeClassifier::RETURNED, $classifier->classify('Returned')['outcome']);
-        $this->assertSame(CourierReportOutcomeClassifier::RETURNED, $classifier->classify('UNDELIVERED')['outcome']);
-        $this->assertSame(CourierReportOutcomeClassifier::RETURNED, $classifier->classify('DELIVERED TO CUSTOMER')['outcome']);
+        $unknown = $classifier->classify('UNDELIVERED');
+        $this->assertTrue($unknown['ambiguous']);
+        $this->assertNull($unknown['outcome']);
+        $inTransit = $classifier->classify('In Transit');
+        $this->assertTrue($inTransit['ambiguous']);
+        $this->assertNull($inTransit['outcome']);
+        $partialDelivered = $classifier->classify('DELIVERED TO CUSTOMER');
+        $this->assertTrue($partialDelivered['ambiguous']);
+        $this->assertNull($partialDelivered['outcome']);
         $empty = $classifier->classify('   ');
         $this->assertTrue($empty['ambiguous']);
         $this->assertNull($empty['outcome']);
@@ -477,7 +484,7 @@ class CourierRemittancePersistenceTest extends TestCase
         $mixed = $this->preview($service, implode("\n", [
             'Waybill Number,Status',
             'RA-DELIVERED,DELIVERED',
-            'RA-NOSTOCK,Failed',
+            'RA-NOSTOCK,RETURNED',
         ]), 2, 'mixed.csv');
 
         try {
@@ -515,6 +522,23 @@ class CourierRemittancePersistenceTest extends TestCase
         }
 
         $this->assertSame(OrderStatus::DISPATCHED, $ambiguousOrder->fresh()->status);
+
+        $unknownOrder = $this->seedOrder($service, 'RA-TRANSIT', OrderStatus::DISPATCHED, 'LKR');
+        $unknown = $this->preview($service, implode("\n", [
+            'Waybill Number,Status',
+            'RA-TRANSIT,In Transit',
+        ]), 1, 'unknown.csv');
+        $this->assertSame(CourierReceiptImportRowMatchResult::INVALID, $this->row($unknown, 2)->match_result);
+        $this->assertContains('invalid_rows', $unknown->reconciliation_notes['confirmation_blocked_reasons'] ?? []);
+
+        try {
+            app(CourierReceiptImportService::class)->confirm($admin, $unknown);
+            $this->fail('An unknown courier status must block confirmation.');
+        } catch (ValidationException $exception) {
+            $this->assertStringContainsString('blocked', strtolower($exception->errors()['import'][0]));
+        }
+
+        $this->assertSame(OrderStatus::DISPATCHED, $unknownOrder->fresh()->status);
     }
 
     public function test_courier_totals_partial_files_and_settlement_fees_stay_within_the_current_model(): void
