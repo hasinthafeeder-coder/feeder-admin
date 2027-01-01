@@ -245,7 +245,7 @@
                     $referralCode = $reseller->referralCode;
                     $referralCodeAvailable = $referralCode && ! $referralCode->trashed();
                     $referralLink = $referralCodeAvailable
-                        ? url('/auth/register?ref=' . urlencode($referralCode->code))
+                        ? app(\Feeder\Core\Services\Referral\ReferralService::class)->registrationUrl($referralCode->code)
                         : null;
                     $referralStatusClass =
                         $referralCodeAvailable && $referralCode->is_active
@@ -283,16 +283,28 @@
                         @endif
                     </div>
 
-                    @if ($referralLink)
-                        <div class="mb-3">
-                            <label class="form-label text-muted small">Referral Link</label>
-                            <div class="input-group">
-                                <input type="text" class="form-control" readonly value="{{ $referralLink }}">
-                                <button type="button" class="btn btn-outline-secondary"
-                                    onclick="navigator.clipboard.writeText('{{ addslashes($referralLink) }}')">Copy</button>
+                    <div class="mb-3">
+                        <label class="form-label text-muted small" for="resellerReferralLinkInput">Referral Link</label>
+                        @if ($referralLink)
+                            <div class="input-group flex-nowrap reseller-referral-link-group">
+                                <input type="text"
+                                    id="resellerReferralLinkInput"
+                                    class="form-control text-break"
+                                    readonly
+                                    value="{{ $referralLink }}">
+                                <button type="button"
+                                    class="btn btn-outline-secondary text-nowrap"
+                                    id="copyResellerReferralLinkBtn">
+                                    Copy Link
+                                </button>
                             </div>
-                        </div>
-                    @endif
+                            <div id="resellerReferralLinkCopyFeedback" class="fs-13 mt-2 text-muted" aria-live="polite"></div>
+                        @else
+                            <p class="mb-0 text-muted" id="resellerReferralLinkUnavailable">
+                                Referral link is unavailable.
+                            </p>
+                        @endif
+                    </div>
 
 
 
@@ -429,75 +441,93 @@
                     <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 p-20">
                         <h3>Bank Details</h3>
                         @if ($reseller->status === UserStatus::ACTIVE && $reseller->company)
-                            <form class="mb-0"
-                                action="{{ route('companies.bank-accounts.store', $reseller->company) }}" method="POST">
+                            <form class="mb-0" id="resellerBankAccountForm"
+                                action="{{ route('companies.bank-accounts.store', $reseller->company) }}" method="POST"
+                                data-store-action="{{ route('companies.bank-accounts.store', $reseller->company) }}"
+                                data-branches-url-template="{{ route('resellers.banks.branches', ['bankCode' => '__BANK__']) }}">
                                 @csrf
+                                <input type="hidden" name="_method" id="resellerBankAccountMethod" value="POST">
+                                <input type="hidden" name="bank_name" id="resellerBankName" value="">
+                                <input type="hidden" name="branch_name" id="resellerBranchName" value="">
                                 <div class="row">
                                     <div class="col-lg-6">
                                         <div class="mb-20">
                                             <div class="form-floating">
-                                                <input type="text" class="form-control" id="floatingInput1"
-                                                    name="account_name" placeholder="First Name">
-                                                <label for="floatingInput1">Account Name</label>
+                                                <input type="text" class="form-control" id="resellerBankAccountName"
+                                                    name="account_name" placeholder="Account Name">
+                                                <label for="resellerBankAccountName">Account Name</label>
                                             </div>
                                         </div>
                                     </div>
                                     <div class="col-lg-6">
                                         <div class="mb-20">
                                             <div class="form-floating">
-                                                <input type="text" class="form-control" id="floatingInput2"
-                                                    name="account_number" placeholder="Last Name">
-                                                <label for="floatingInput2">Account Number</label>
+                                                <input type="text" class="form-control" id="resellerBankAccountNumber"
+                                                    name="account_number" placeholder="Account Number">
+                                                <label for="resellerBankAccountNumber">Account Number</label>
                                             </div>
                                         </div>
                                     </div>
                                     <div class="col-lg-6">
                                         <div class="mb-20">
                                             <div class="form-floating">
-                                                <select class="form-select form-control" id="floatingSelect7"
-                                                    name="bank_name" aria-label="Floating label select example">
-                                                    <option selected disabled>Select</option>
-                                                    <option value="Peoples'Bank">Peoples'Bank</option>
-                                                    <option value="Bank of Ceylon">Bank of Ceylon</option>
-                                                    <option value="Sampath Bank">Sampath Bank</option>
-                                                    <option value="Commercial Bank">Commercial Bank</option>
-                                                    <option value="Hatton National Bank">Hatton National Bank</option>
+                                                <select class="form-select form-control" id="resellerBankSelect"
+                                                    name="bank_code" aria-label="Bank Name">
+                                                    <option selected disabled value="">Select</option>
+                                                    @foreach ($sriLankaBanks ?? [] as $bank)
+                                                        <option value="{{ $bank['bank_code'] }}"
+                                                            data-bank-name="{{ $bank['bank_name'] }}">
+                                                            {{ $bank['bank_name'] }}
+                                                        </option>
+                                                    @endforeach
                                                 </select>
-                                                <label for="floatingSelect7">Bank Name</label>
+                                                <label for="resellerBankSelect">Bank Name</label>
+                                            </div>
+                                            @if (! empty($bankCatalogError))
+                                                <div class="text-danger fs-13 mt-1" id="resellerBankCatalogError">
+                                                    {{ $bankCatalogError }}
+                                                </div>
+                                            @elseif (empty($sriLankaBanks))
+                                                <div class="text-danger fs-13 mt-1" id="resellerBankCatalogError">
+                                                    Unable to load banks.
+                                                </div>
+                                            @endif
+                                        </div>
+                                    </div>
+                                    <div class="col-lg-6">
+                                        <div class="mb-20">
+                                            <div class="form-floating">
+                                                <input type="text" class="form-control" id="resellerBankCodeDisplay"
+                                                    value="" placeholder="Bank Code" readonly>
+                                                <label for="resellerBankCodeDisplay">Bank Code</label>
                                             </div>
                                         </div>
                                     </div>
                                     <div class="col-lg-6">
                                         <div class="mb-20">
                                             <div class="form-floating">
-                                                <input type="text" class="form-control" id="floatingInput4"
-                                                    name="bank_code" placeholder="Phone">
-                                                <label for="floatingInput4">Bank Code</label>
+                                                <select class="form-select form-control" id="resellerBranchSelect"
+                                                    name="branch_code" aria-label="Branch" disabled>
+                                                    <option selected disabled value="">Select bank first</option>
+                                                </select>
+                                                <label for="resellerBranchSelect">Branch</label>
                                             </div>
+                                            <div class="text-danger fs-13 mt-1 d-none" id="resellerBranchCatalogError"></div>
                                         </div>
                                     </div>
                                     <div class="col-lg-6">
                                         <div class="mb-20">
                                             <div class="form-floating">
-                                                <input type="text" class="form-control" id="floatingInput5"
-                                                    name="branch_name" placeholder="Address">
-                                                <label for="floatingInput5">Branch</label>
-                                            </div>
-                                        </div>
-                                    </div>
-                                    <div class="col-lg-6">
-                                        <div class="mb-20">
-                                            <div class="form-floating">
-                                                <input type="text" class="form-control" id="floatingInput6"
-                                                    name="branch_code" placeholder="Country">
-                                                <label for="floatingInput6">Branch Code</label>
+                                                <input type="text" class="form-control" id="resellerBranchCodeDisplay"
+                                                    value="" placeholder="Branch Code" readonly>
+                                                <label for="resellerBranchCodeDisplay">Branch Code</label>
                                             </div>
                                         </div>
                                     </div>
                                 </div>
                                 <div class="d-flex justify-content-end align-items-center gap-2 mb-20">
-                                    <button type="submit" class="btn btn-primary text-white">Add</button>
-                                    <button type="reset" class="btn btn-outline-secondary">Clear</button>
+                                    <button type="submit" class="btn btn-primary text-white" id="resellerBankAccountSubmit">Add</button>
+                                    <button type="reset" class="btn btn-outline-secondary" id="resellerBankAccountReset">Clear</button>
                                 </div>
                             </form>
                         @endif
@@ -528,8 +558,15 @@
                                             <td>{{ $account->branch_code }}</td>
                                             <td>
                                                 <div class="d-flex justify-content-end" style="gap:12px;">
-                                                    <button class="bg-transparent border-0" data-bs-toggle="tooltip"
-                                                        title="Edit">
+                                                    <button type="button" class="bg-transparent border-0 reseller-bank-account-edit"
+                                                        data-bs-toggle="tooltip" title="Edit"
+                                                        data-update-action="{{ route('companies.bank-accounts.update', $account) }}"
+                                                        data-account-name="{{ $account->account_name }}"
+                                                        data-account-number="{{ $account->account_number }}"
+                                                        data-bank-code="{{ $account->bank_code }}"
+                                                        data-bank-name="{{ $account->bank_name }}"
+                                                        data-branch-code="{{ $account->branch_code }}"
+                                                        data-branch-name="{{ $account->branch_name }}">
                                                         <i
                                                             class="material-symbols-outlined fs-16 fw-normal text-body">edit</i>
                                                     </button>
@@ -1170,6 +1207,276 @@
     <div class="flex-grow-1"></div>
 @endsection
 
+@push('scripts')
+    <script>
+        (function () {
+            const copyBtn = document.getElementById('copyResellerReferralLinkBtn');
+            const urlInput = document.getElementById('resellerReferralLinkInput');
+            const feedback = document.getElementById('resellerReferralLinkCopyFeedback');
+
+            if (!copyBtn || !urlInput || copyBtn.dataset.initialized === '1') {
+                return;
+            }
+            copyBtn.dataset.initialized = '1';
+
+            function showFeedback(message, isError) {
+                if (!feedback) {
+                    return;
+                }
+                feedback.textContent = message;
+                feedback.classList.toggle('text-danger', isError);
+                feedback.classList.toggle('text-success', !isError);
+                feedback.classList.toggle('text-muted', false);
+            }
+
+            function fallbackCopy(value, onSuccess, onError) {
+                urlInput.focus();
+                urlInput.select();
+                try {
+                    if (document.execCommand('copy')) {
+                        onSuccess();
+                        return;
+                    }
+                } catch (error) {
+                    // Clipboard permission or insecure context; surface manual copy guidance.
+                }
+                onError();
+            }
+
+            copyBtn.addEventListener('click', function () {
+                const value = urlInput.value || '';
+                if (!value) {
+                    showFeedback('Referral link is unavailable.', true);
+                    return;
+                }
+
+                const onSuccess = function () {
+                    showFeedback('Link copied to clipboard.', false);
+                };
+                const onError = function () {
+                    showFeedback('Unable to copy automatically. Select the link and press Ctrl+C.', true);
+                };
+
+                if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+                    navigator.clipboard.writeText(value).then(onSuccess).catch(function () {
+                        fallbackCopy(value, onSuccess, onError);
+                    });
+                    return;
+                }
+
+                fallbackCopy(value, onSuccess, onError);
+            });
+        })();
+    </script>
+    <script>
+        (function () {
+            const form = document.getElementById('resellerBankAccountForm');
+            if (!form || form.dataset.initialized === '1') {
+                return;
+            }
+            form.dataset.initialized = '1';
+
+            const methodInput = document.getElementById('resellerBankAccountMethod');
+            const bankSelect = document.getElementById('resellerBankSelect');
+            const branchSelect = document.getElementById('resellerBranchSelect');
+            const bankNameInput = document.getElementById('resellerBankName');
+            const branchNameInput = document.getElementById('resellerBranchName');
+            const bankCodeDisplay = document.getElementById('resellerBankCodeDisplay');
+            const branchCodeDisplay = document.getElementById('resellerBranchCodeDisplay');
+            const accountNameInput = document.getElementById('resellerBankAccountName');
+            const accountNumberInput = document.getElementById('resellerBankAccountNumber');
+            const submitButton = document.getElementById('resellerBankAccountSubmit');
+            const branchError = document.getElementById('resellerBranchCatalogError');
+            const branchesUrlTemplate = form.dataset.branchesUrlTemplate || '';
+            let branchLoadToken = 0;
+
+            function setBranchError(message) {
+                if (!branchError) {
+                    return;
+                }
+                if (!message) {
+                    branchError.textContent = '';
+                    branchError.classList.add('d-none');
+                    return;
+                }
+                branchError.textContent = message;
+                branchError.classList.remove('d-none');
+            }
+
+            function resetBranchSelect(placeholder) {
+                if (!branchSelect) {
+                    return;
+                }
+                branchSelect.innerHTML = '';
+                const option = document.createElement('option');
+                option.value = '';
+                option.disabled = true;
+                option.selected = true;
+                option.textContent = placeholder;
+                branchSelect.appendChild(option);
+                branchSelect.disabled = true;
+                if (branchNameInput) {
+                    branchNameInput.value = '';
+                }
+                if (branchCodeDisplay) {
+                    branchCodeDisplay.value = '';
+                }
+            }
+
+            function applyBankSelection() {
+                const selected = bankSelect.options[bankSelect.selectedIndex];
+                const bankCode = bankSelect.value || '';
+                const bankName = selected ? (selected.dataset.bankName || selected.textContent.trim()) : '';
+                if (bankNameInput) {
+                    bankNameInput.value = bankCode ? bankName : '';
+                }
+                if (bankCodeDisplay) {
+                    bankCodeDisplay.value = bankCode;
+                }
+            }
+
+            function applyBranchSelection() {
+                const selected = branchSelect.options[branchSelect.selectedIndex];
+                const branchCode = branchSelect.value || '';
+                const branchName = selected ? (selected.dataset.branchName || selected.textContent.trim()) : '';
+                if (branchNameInput) {
+                    branchNameInput.value = branchCode ? branchName : '';
+                }
+                if (branchCodeDisplay) {
+                    branchCodeDisplay.value = branchCode;
+                }
+            }
+
+            async function loadBranches(bankCode, preferredBranchCode) {
+                const requestToken = ++branchLoadToken;
+                resetBranchSelect('Loading branches...');
+                setBranchError('');
+
+                if (!bankCode) {
+                    resetBranchSelect('Select bank first');
+                    return;
+                }
+
+                try {
+                    const response = await fetch(branchesUrlTemplate.replace('__BANK__', encodeURIComponent(bankCode)), {
+                        headers: { 'Accept': 'application/json' },
+                    });
+                    const payload = await response.json().catch(function () { return {}; });
+                    if (requestToken !== branchLoadToken) {
+                        return;
+                    }
+                    if (!response.ok) {
+                        throw new Error(payload.message || 'Unable to load branches.');
+                    }
+
+                    const branches = Array.isArray(payload.branches) ? payload.branches : [];
+                    branchSelect.innerHTML = '';
+                    const placeholder = document.createElement('option');
+                    placeholder.value = '';
+                    placeholder.disabled = true;
+                    placeholder.selected = true;
+                    placeholder.textContent = branches.length ? 'Select' : 'No branches available';
+                    branchSelect.appendChild(placeholder);
+
+                    branches.forEach(function (branch) {
+                        const option = document.createElement('option');
+                        option.value = String(branch.branch_code || '');
+                        option.dataset.branchName = String(branch.branch_name || '');
+                        option.textContent = String(branch.branch_name || branch.branch_code || '');
+                        branchSelect.appendChild(option);
+                    });
+                    branchSelect.disabled = branches.length === 0;
+
+                    if (preferredBranchCode) {
+                        branchSelect.value = String(preferredBranchCode);
+                        if (branchSelect.value !== String(preferredBranchCode)) {
+                            const fallback = document.createElement('option');
+                            fallback.value = String(preferredBranchCode);
+                            fallback.dataset.branchName = branchNameInput.value || String(preferredBranchCode);
+                            fallback.textContent = branchNameInput.value || String(preferredBranchCode);
+                            fallback.selected = true;
+                            branchSelect.appendChild(fallback);
+                            branchSelect.disabled = false;
+                        }
+                    }
+                    applyBranchSelection();
+                } catch (error) {
+                    if (requestToken !== branchLoadToken) {
+                        return;
+                    }
+                    resetBranchSelect('Unable to load branches');
+                    setBranchError(error.message || 'Unable to load branches.');
+                }
+            }
+
+            function resetFormMode() {
+                form.action = form.dataset.storeAction;
+                if (methodInput) {
+                    methodInput.value = 'POST';
+                    methodInput.disabled = true;
+                }
+                if (submitButton) {
+                    submitButton.textContent = 'Add';
+                }
+                resetBranchSelect('Select bank first');
+                applyBankSelection();
+                setBranchError('');
+            }
+
+            bankSelect.addEventListener('change', function () {
+                applyBankSelection();
+                loadBranches(bankSelect.value, null);
+            });
+            branchSelect.addEventListener('change', applyBranchSelection);
+            form.addEventListener('reset', function () {
+                window.setTimeout(resetFormMode, 0);
+            });
+
+            document.querySelectorAll('.reseller-bank-account-edit').forEach(function (button) {
+                button.addEventListener('click', function () {
+                    if (accountNameInput) {
+                        accountNameInput.value = button.dataset.accountName || '';
+                    }
+                    if (accountNumberInput) {
+                        accountNumberInput.value = button.dataset.accountNumber || '';
+                    }
+                    if (bankNameInput) {
+                        bankNameInput.value = button.dataset.bankName || '';
+                    }
+                    if (branchNameInput) {
+                        branchNameInput.value = button.dataset.branchName || '';
+                    }
+                    form.action = button.dataset.updateAction || form.dataset.storeAction;
+                    if (methodInput) {
+                        methodInput.disabled = false;
+                        methodInput.value = 'PUT';
+                    }
+                    if (submitButton) {
+                        submitButton.textContent = 'Update';
+                    }
+                    const bankCode = button.dataset.bankCode || '';
+                    if (bankCode) {
+                        bankSelect.value = bankCode;
+                        if (bankSelect.value !== bankCode) {
+                            const fallback = document.createElement('option');
+                            fallback.value = bankCode;
+                            fallback.dataset.bankName = button.dataset.bankName || bankCode;
+                            fallback.textContent = button.dataset.bankName || bankCode;
+                            bankSelect.appendChild(fallback);
+                            bankSelect.value = bankCode;
+                        }
+                    }
+                    applyBankSelection();
+                    loadBranches(bankCode, button.dataset.branchCode || '');
+                    form.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                });
+            });
+
+            resetFormMode();
+        })();
+    </script>
+@endpush
+
 
 <style>
     .card {
@@ -1183,5 +1490,20 @@
 
     .btn-outline-secondary:hover {
         color: #6c757d;
+    }
+
+    .reseller-referral-link-group .form-control {
+        min-width: 0;
+    }
+
+    @media (max-width: 575.98px) {
+        .reseller-referral-link-group {
+            flex-wrap: wrap;
+        }
+
+        .reseller-referral-link-group .form-control,
+        .reseller-referral-link-group .btn {
+            width: 100%;
+        }
     }
 </style>

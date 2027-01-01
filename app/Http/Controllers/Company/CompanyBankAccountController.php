@@ -30,9 +30,21 @@ class CompanyBankAccountController extends Controller
             );
     }
 
-    public function update()
-    {
-        // Logic to update an existing company bank account
+    public function update(
+        StoreCompanyBankAccountRequest $request,
+        CompanyBankAccount $bankAccount
+    ) {
+        $this->bankAccountService->update(
+            $bankAccount,
+            $request->validated()
+        );
+
+        return redirect()
+            ->back()
+            ->with(
+                'success',
+                'Bank account updated successfully.'
+            );
     }
 
     public function destroy(

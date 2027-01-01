@@ -91,6 +91,8 @@ trait UsesIsolatedSqliteIntroducerBonusDatabase
             'introducer_bonus_payments',
             'introducer_bonus_lines',
             'introducer_bonus_monthly_batches',
+            'reseller_monthly_order_target_receipts',
+            'reseller_monthly_order_target_obligations',
             'reseller_earning_obligations',
             'reseller_settlement_batches',
             'supplier_settlement_batches',
@@ -394,6 +396,24 @@ trait UsesIsolatedSqliteIntroducerBonusDatabase
 
         Schema::create('reseller_earning_obligations', function (Blueprint $table) {
             $table->id();
+        });
+
+        Schema::create('reseller_monthly_order_target_obligations', function (Blueprint $table) {
+            $table->id();
+            $table->string('uuid', 10)->nullable();
+            $table->unsignedBigInteger('reseller_company_id');
+            $table->unsignedBigInteger('market_id')->nullable();
+            $table->unsignedBigInteger('currency_id')->nullable();
+            $table->unsignedSmallInteger('period_year')->nullable();
+            $table->unsignedTinyInteger('period_month')->nullable();
+            $table->string('status', 30)->nullable();
+            $table->timestamps();
+        });
+
+        Schema::create('reseller_monthly_order_target_receipts', function (Blueprint $table) {
+            $table->id();
+            $table->unsignedBigInteger('obligation_id');
+            $table->timestamps();
         });
     }
 }

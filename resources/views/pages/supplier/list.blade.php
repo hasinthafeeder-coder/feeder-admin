@@ -11,7 +11,7 @@
                         <div class="card bg-light border-0 rounded-10 p-20 mb-4" id="supplierRegistrationUrlCard">
                             <h5 class="fs-16 fw-medium mb-2">Supplier Registration URL</h5>
                             <p class="text-muted fs-14 mb-3">
-                                Share this invitation link with suppliers. It uses a dedicated registration code and is not part of the reseller referral system.
+                                Share this invitation link with suppliers. It uses a dedicated four-digit invitation key and is not part of the reseller referral system.
                             </p>
                             @if ($supplierRegistrationConfigured && filled($supplierRegistrationUrl))
                                 <label class="form-label text-muted small mb-1" for="supplierRegistrationUrlInput">Invitation URL</label>
