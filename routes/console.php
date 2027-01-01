@@ -167,3 +167,25 @@ Schedule::command(\App\Services\MonthlyOrderTarget\MonthlyOrderTargetEvaluationS
     ->timezone($monthlyOrderTargetSchedule->timezone())
     ->withoutOverlapping(180)
     ->name(\App\Services\MonthlyOrderTarget\MonthlyOrderTargetEvaluationSchedule::NAME);
+
+/*
+|--------------------------------------------------------------------------
+| Integration API webhook outbox and nonce cleanup
+|--------------------------------------------------------------------------
+|
+| Dispatches due BizBot webhook events every minute and purges expired
+| request nonces hourly. Production OS cron must already invoke this
+| scheduler every minute:
+|   * * * * * cd /path/to/feeder-admin && php artisan schedule:run >> /dev/null 2>&1
+|
+*/
+
+Schedule::command('integration:dispatch-webhooks')
+    ->everyMinute()
+    ->withoutOverlapping(5)
+    ->name('integration-dispatch-webhooks');
+
+Schedule::command('integration:purge-nonces')
+    ->hourly()
+    ->withoutOverlapping(10)
+    ->name('integration-purge-nonces');

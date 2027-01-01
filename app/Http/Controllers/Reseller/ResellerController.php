@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Services\Reseller\ResellerService;
 use Feeder\Core\Enums\CompanyClassification;
 use Feeder\Core\Models\User;
+use Feeder\Core\Services\Bank\SriLankaBankBranchCatalog;
 use Feeder\Core\Services\MarketService;
 use Feeder\Core\Services\Referral\ReferralService;
 use Feeder\Core\Services\ResellerServiceChargeService;
@@ -25,6 +26,7 @@ class ResellerController extends Controller
         protected ResellerServiceChargeService $serviceChargeService,
         protected ResellerNonDeliveryFineSettingsService $nonDeliveryFineSettings,
         protected ResellerMonthlyOrderTargetReceiptService $monthlyOrderTargetReceipts,
+        protected SriLankaBankBranchCatalog $sriLankaBankBranchCatalog,
     ) {}
 
     public function index(): View
@@ -54,8 +56,19 @@ class ResellerController extends Controller
             (string) request('company_classification', '')
         );
 
+        $sriLankaBanks = [];
+        $bankCatalogError = null;
+
+        try {
+            $sriLankaBanks = $this->sriLankaBankBranchCatalog->listBanks();
+        } catch (\RuntimeException) {
+            $bankCatalogError = 'Unable to load banks.';
+        }
+
         return view('pages.reseller.profile', [
             'reseller' => $reseller,
+            'sriLankaBanks' => $sriLankaBanks,
+            'bankCatalogError' => $bankCatalogError,
             'assignedSuppliers' => $this->assignmentService->listAssignedSuppliers($reseller),
             'assignableSuppliers' => $assignmentClassification !== null
                 ? $this->assignmentService->listAssignableSuppliers($reseller, $assignmentClassification)

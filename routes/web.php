@@ -19,6 +19,7 @@ use App\Http\Controllers\Reseller\ResellerApprovalController;
 use App\Http\Controllers\Reseller\ResellerBulkMarketController;
 use App\Http\Controllers\Reseller\ResellerClassificationController;
 use App\Http\Controllers\Reseller\ResellerController;
+use App\Http\Controllers\Reseller\SriLankaBankCatalogController;
 use App\Http\Controllers\Reseller\ResellerFinancialController;
 use App\Http\Controllers\Reseller\ResellerIntroducerBonusExceptionController;
 use App\Http\Controllers\Reseller\ResellerMarketAccessController;
@@ -93,6 +94,15 @@ Route::middleware(['auth', 'portal.account.accessible:ADMIN'])->group(function (
             Route::get('/', [ResellerController::class, 'index'])
                 ->middleware('permission:resellers.view')
                 ->name('index');
+
+            Route::get('/banks', [SriLankaBankCatalogController::class, 'banks'])
+                ->middleware('permission:resellers.view')
+                ->name('banks');
+
+            Route::get('/banks/{bankCode}/branches', [SriLankaBankCatalogController::class, 'branches'])
+                ->where('bankCode', '[A-Za-z0-9]+')
+                ->middleware('permission:resellers.view')
+                ->name('banks.branches');
 
             Route::post('/bulk/markets/grant', [ResellerBulkMarketController::class, 'grant'])
                 ->middleware('permission:resellers.markets.update')
