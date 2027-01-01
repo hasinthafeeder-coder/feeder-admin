@@ -2,6 +2,7 @@
 
 namespace App\Services\Reseller;
 
+use App\Services\Sms\AccountActivationSmsService;
 use Feeder\Core\Enums\CompanyClassification;
 use Feeder\Core\Enums\CompanyStatus;
 use Feeder\Core\Enums\CompanySuspensionReason;
@@ -25,6 +26,7 @@ class ResellerApprovalService
         private readonly PortalOwnerRoleService $portalOwnerRoleService,
         private readonly ReferralService $referralService,
         private readonly ResellerMonthlyOrderTargetSuspensionService $monthlyTargetSuspensions,
+        private readonly AccountActivationSmsService $activationSmsService,
     ) {}
 
     public function approve(
@@ -67,7 +69,7 @@ class ResellerApprovalService
             ]);
         }
 
-        return DB::transaction(function () use ($user, $company, $homeCountry, $markets, $approvedBy, $classification): bool {
+        $approved = DB::transaction(function () use ($user, $company, $homeCountry, $markets, $approvedBy, $classification): bool {
             $this->portalOwnerRoleService->assignOwnerRole($user, PortalCode::RESELLER);
 
             $company->update([
@@ -90,6 +92,12 @@ class ResellerApprovalService
 
             return true;
         });
+
+        if ($approved) {
+            $this->activationSmsService->sendResellerActivation($user->fresh(['company.operationMarket.country']) ?? $user);
+        }
+
+        return $approved;
     }
 
     public function reject(User $user): bool

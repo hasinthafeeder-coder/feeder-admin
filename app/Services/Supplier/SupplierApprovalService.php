@@ -2,6 +2,7 @@
 
 namespace App\Services\Supplier;
 
+use App\Services\Sms\AccountActivationSmsService;
 use Feeder\Core\Enums\CompanyClassification;
 use Feeder\Core\Enums\CompanyStatus;
 use Feeder\Core\Enums\PortalCode;
@@ -15,6 +16,7 @@ class SupplierApprovalService
 {
     public function __construct(
         private readonly PortalOwnerRoleService $portalOwnerRoleService,
+        private readonly AccountActivationSmsService $activationSmsService,
     ) {}
 
     public function approve(
@@ -22,7 +24,9 @@ class SupplierApprovalService
         ?SupplierType $supplierType = null,
         ?CompanyClassification $classification = null,
     ): bool {
-        return DB::transaction(function () use ($user, $supplierType, $classification): bool {
+        $wasPendingApproval = $user->status === UserStatus::PENDING;
+
+        $approved = DB::transaction(function () use ($user, $supplierType, $classification): bool {
             $this->portalOwnerRoleService->assignOwnerRole($user, PortalCode::SUPPLIER);
 
             $this->applyStatus($user, UserStatus::ACTIVE, CompanyStatus::ACTIVE);
@@ -45,6 +49,12 @@ class SupplierApprovalService
 
             return true;
         });
+
+        if ($approved && $wasPendingApproval) {
+            $this->activationSmsService->sendSupplierActivation($user->fresh(['company.operationMarket.country']) ?? $user);
+        }
+
+        return $approved;
     }
 
     public function reject(User $user): bool

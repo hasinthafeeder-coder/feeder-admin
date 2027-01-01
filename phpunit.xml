@@ -20,6 +20,8 @@
     <php>
         <env name="APP_ENV" value="testing"/>
         <env name="RESELLER_PORTAL_PUBLIC_URL" value="https://reseller.feederglobal.tech" force="true"/>
+        <env name="IPROMO_USERNAME" value="" force="true"/>
+        <env name="IPROMO_API_KEY" value="" force="true"/>
         <env name="FEEDER_INTRODUCER_BONUS_OWN_ORDER_TARGET" value="1000" force="true"/>
         <env name="APP_MAINTENANCE_DRIVER" value="file"/>
         <env name="BCRYPT_ROUNDS" value="4"/>

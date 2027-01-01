@@ -66,8 +66,7 @@ class AdminResellerProfileBankCatalogTest extends TestCase
     public function test_bank_and_branch_catalog_endpoints_return_shared_catalog_data(): void
     {
         $catalog = app(SriLankaBankBranchCatalog::class);
-        $bank = $catalog->listBanks()[0];
-        $branches = $catalog->listBranchesForBank($bank['bank_code']);
+        [$bank, $branches] = $this->firstBankWithBranches($catalog);
         $this->assertIsArray($branches);
         $this->assertNotEmpty($branches);
 
@@ -99,8 +98,8 @@ class AdminResellerProfileBankCatalogTest extends TestCase
     {
         $reseller = $this->makeActiveReseller();
         $catalog = app(SriLankaBankBranchCatalog::class);
-        $bank = $catalog->listBanks()[0];
-        $branch = $catalog->listBranchesForBank($bank['bank_code'])[0];
+        [$bank, $branches] = $this->firstBankWithBranches($catalog);
+        $branch = $branches[0];
 
         $account = CompanyBankAccount::query()->create([
             'uuid' => UuidService::generate(),
@@ -162,9 +161,9 @@ class AdminResellerProfileBankCatalogTest extends TestCase
     {
         $reseller = $this->makeActiveReseller();
         $catalog = app(SriLankaBankBranchCatalog::class);
-        $bank = $catalog->listBanks()[0];
-        $branch = $catalog->listBranchesForBank($bank['bank_code'])[0];
-        $nextBranch = $catalog->listBranchesForBank($bank['bank_code'])[1] ?? $branch;
+        [$bank, $branches] = $this->firstBankWithBranches($catalog);
+        $branch = $branches[0];
+        $nextBranch = $branches[1] ?? $branch;
 
         $account = CompanyBankAccount::query()->create([
             'uuid' => UuidService::generate(),
@@ -193,6 +192,22 @@ class AdminResellerProfileBankCatalogTest extends TestCase
         $this->assertSame('2222222222', $account->account_number);
         $this->assertSame($nextBranch['branch_code'], $account->branch_code);
         $this->assertSame($bank['bank_code'], $account->bank_code);
+    }
+
+    /**
+     * @return array{0: array{bank_code: string, bank_name: string}, 1: list<array{branch_code: string, branch_name: string}>}
+     */
+    private function firstBankWithBranches(SriLankaBankBranchCatalog $catalog): array
+    {
+        foreach ($catalog->listBanks() as $bank) {
+            $branches = $catalog->listBranchesForBank($bank['bank_code']);
+
+            if (is_array($branches) && $branches !== []) {
+                return [$bank, $branches];
+            }
+        }
+
+        $this->fail('The Sri Lankan bank catalogue has no bank with branches.');
     }
 
     private function makeActiveReseller(): User
